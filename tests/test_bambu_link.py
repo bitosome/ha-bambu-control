@@ -9,7 +9,8 @@ import threading
 from types import SimpleNamespace
 
 from homeassistant.config_entries import ConfigEntryDisabler, ConfigEntryState
-from homeassistant.helpers import device_registry as dr
+from homeassistant.core import callback
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
@@ -377,6 +378,49 @@ async def test_the_coordinator_is_kept_somewhere_else(hass, link, bambu_entry, m
             with pytest.raises(Refused) as refused:
                 await call
             assert refused.value.notice.values == {"status": "untested_version"}
+
+
+async def test_the_trays_have_other_unique_ids(hass, link, bambu_entry, caplog) -> None:
+    """Without their entities no tray can be chosen, so this version cannot be used."""
+    registry = er.async_get(hass)
+    trays = [tray.entity_id for tray in link.snapshot().trays]
+    for entity_id in trays[:-1]:
+        registry.async_update_entity(entity_id, new_unique_id=f"new_{entity_id}")
+    assert link.status is LinkStatus.READY  # one can be missing for other reasons
+    registry.async_update_entity(trays[-1], new_unique_id="new")
+    assert_not_ready(link, LinkStatus.UNTESTED_VERSION)
+    assert "no tray has an entity" in caplog.text
+
+
+async def test_trays_whose_entities_are_not_there_yet(hass, link, bambu_entry) -> None:
+    """At the first setup the entities appear a moment after the printer is ready."""
+    registry = er.async_get(hass)
+    for entity in er.async_entries_for_config_entry(registry, bambu_entry.entry_id):
+        registry.async_remove(entity.entity_id)
+    assert {tray.entity_id for tray in link.snapshot().trays} == {None}
+    # An accessory comes first of all, and our own sensors are on the printer's device too.
+    registry.async_get_or_create("sensor", "bambu_lab", "accessory", config_entry=bambu_entry)
+    device = printer_device(hass, bambu_entry.entry_id).id
+    registry.async_get_or_create("sensor", "bambu_control", "control", device_id=device)
+    assert link.status is LinkStatus.READY
+    registry.async_get_or_create("sensor", "bambu_lab", "nozzle", config_entry=bambu_entry, device_id=device)
+    assert_not_ready(link, LinkStatus.UNTESTED_VERSION)
+
+
+async def test_trays_are_registered_before_the_sensors_of_the_printer(hass, printer, tmp_path) -> None:
+    from tests.conftest import add_bambu_entry, unload
+
+    created = []
+    hass.bus.async_listen(
+        er.EVENT_ENTITY_REGISTRY_UPDATED,
+        callback(lambda event: created.append(event.data["entity_id"]) if event.data["action"] == "create" else None),
+    )
+    entry = await add_bambu_entry(hass, printer, tmp_path)
+    device, registry = printer_device(hass, entry.entry_id).id, er.async_get(hass)
+    on_printer = [n for n, name in enumerate(created) if registry.async_get(name).device_id == device and name.startswith("sensor.")]
+    trays = [n for n, name in enumerate(created) if "_tray_" in name or "spool" in name]
+    assert trays and trays[0] < on_printer[0]
+    await unload(hass, entry, printer)
 
 
 async def test_bambu_lab_unloaded_disabled_and_removed(hass, link, bambu_entry) -> None:

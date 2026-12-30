@@ -512,7 +512,7 @@ class PrinterLink:
         ]
         # The names cross over: "ExternalSpool" is the left holder (index 1) where there are two.
         holders = {LEFT: (1, ""), RIGHT: (0, "2")} if two_nozzles else {RIGHT: (0, "")}
-        return (
+        trays = (
             *found,
             *(
                 tray(
@@ -524,6 +524,17 @@ class PrinterLink:
                 )
                 for side, (index, suffix) in holders.items()
             ),
+        )
+        if not any(tray.entity_id for tray in trays) and self._has_sensors(registry):
+            raise LookupError("no tray has an entity")
+        return trays
+
+    def _has_sensors(self, registry: er.EntityRegistry) -> bool:
+        """Return True once bambu_lab has added the printer's own sensors. Those of the trays come before them."""
+        device = printer_device(self.hass, self.entry_id)
+        return device is not None and any(
+            entity.domain == "sensor" and entity.platform == BAMBU_LAB
+            for entity in er.async_entries_for_device(registry, device.id, include_disabled_entities=True)
         )
 
     def error_text(self, code: int) -> str | None:
