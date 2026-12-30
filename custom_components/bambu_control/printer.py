@@ -148,9 +148,20 @@ class Printer:
         with self.exclusive():
             return await self._run(build)
 
-    async def _run(self, build: Callable[[PrinterState], Command | None], reply_timeout: float = 10) -> bool:
-        await self.link.make_sure()
+    async def _run(
+        self,
+        build: Callable[[PrinterState], Command | None],
+        reply_timeout: float = 10,
+        *,
+        ask_first: bool = True,
+    ) -> bool:
+        """`ask_first=False`: right in any state, so ask a quiet printer only when there seems to be nothing to send."""
+        if ask_first:
+            await self.link.make_sure()
         command = build(self.link.snapshot())
+        if command is None and not ask_first:
+            await self.link.make_sure()
+            command = build(self.link.snapshot())
         if command is None:
             return False
         # Nothing may be awaited between the snapshot and this call: it publishes before it first waits.
@@ -204,16 +215,17 @@ class Printer:
     async def set_temperatures(self, wanted: dict[str, int]) -> bool:
         """Set several targets. All are checked first; then one that fails does not keep the others from being set."""
         with self.exclusive():
-            await self.link.make_sure()
+            if any(wanted.values()):
+                await self.link.make_sure()
             state = self.link.snapshot()
-            for part, value in wanted.items():
-                commands.set_temperature(state, part, value)
+            # What seems to be as wanted comes last: heat that is on must not wait for the printer's answer about it.
+            order = sorted(wanted.items(), key=lambda item: commands.set_temperature(state, *item) is None)
             sent = False
             failed: dict[str, Refused | Rejected] = {}
-            for part, value in wanted.items():
+            for part, value in order:
                 build = partial(commands.set_temperature, part=part, value=value)
                 try:
-                    sent |= await self._run(build, reply_timeout=5)
+                    sent |= await self._run(build, reply_timeout=5, ask_first=value > 0)
                 except (Refused, Rejected) as err:
                     failed[part] = err
         if not failed:

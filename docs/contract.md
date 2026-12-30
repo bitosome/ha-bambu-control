@@ -8,6 +8,7 @@ Rules that hold for every command:
 
 - **Checked at the moment of sending**, against the printer's live state, whatever the card showed. A printer that was
   quiet for 10 seconds is asked for a sign of life first; when none comes within 5 seconds, the command is refused with `not_ready`.
+  Only a target of 0 is sent without asking. When that target already seems to be 0, the printer is asked before `{"sent": false}`.
 - **Sent once.** Nothing is ever retried or queued by this integration.
 - **Answered honestly.** The printer's own reply (matched by command and `sequence_id`) is read, and
   success is claimed only when the printer's status shows the result. "Not confirmed" is its own outcome.

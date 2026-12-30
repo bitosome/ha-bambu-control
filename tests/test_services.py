@@ -609,6 +609,49 @@ async def test_a_quiet_printer_is_asked_first(call, control, printer, clock) -> 
     assert [body["temp"] for body in printer.commands("set_bed_temp")] == [40, 50]
 
 
+ALL_OFF = {"left_nozzle": 0, "right_nozzle": 0, "bed": 0, "chamber": 0}
+
+
+async def test_heat_goes_off_before_a_quiet_printer_is_asked(call, printer, clock) -> None:
+    await call("set_temperatures", bed=60)
+    printer._beat.cancel()
+    await clock.advance(30)
+    before = len(printer.published)
+    assert await call("set_temperatures", **ALL_OFF) == {"sent": True}
+    first, *others = printer.published[before:]
+    assert (first["print"]["command"], first["print"]["temp"]) == ("set_bed_temp", 0)
+    assert others == []  # its answer was the sign of life
+
+    # Nobody answers any more: it was sent all the same.
+    await call("set_temperatures", bed=60)
+    printer.silent = True
+    await clock.advance(30)
+    await failed(clock, call("set_temperatures", bed=0), "not_confirmed")
+    assert [body["temp"] for body in printer.commands("set_bed_temp")] == [60, 0, 60, 0]
+
+
+@pytest.mark.parametrize("answers", [True, False])
+async def test_a_quiet_printer_is_asked_whether_it_is_really_off(call, control, printer, clock, answers) -> None:
+    """A print that nobody has heard of yet heats the bed. Its message comes before the answer, or not at all."""
+    receive = printer._receive
+
+    def late(message) -> None:
+        printer.silent = not answers
+        printer.push()
+        receive(message)
+
+    printer._beat.cancel()
+    printer._set_bed(25, 60)
+    await clock.advance(30)
+    assert control.link.snapshot().bed_target == 0
+    printer._receive = late
+    if answers:
+        assert await call("set_temperatures", bed=0) == {"sent": True}
+        assert control.link.snapshot().bed_target == 0
+    else:
+        await refused(printer, in_time(clock, call("set_temperatures", bed=0)), "not_ready")
+
+
 async def test_what_a_quiet_printer_said_comes_before_its_answer(call, printer, clock, monkeypatch) -> None:
     """After a gap in the network its messages arrive one after the other."""
     receive = printer._receive

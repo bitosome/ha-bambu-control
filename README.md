@@ -94,7 +94,7 @@ A start is refused while any job exists, also a paused one, and while the printe
 
 ### What an action tells you
 
-- **An error before anything was sent** says why the command was refused. The state of the printer is checked at that moment, not what a dashboard showed. A printer that has been quiet is asked first, which can take 5 seconds.
+- **An error before anything was sent** says why the command was refused. The state of the printer is checked at that moment, not what a dashboard showed. A printer that has been quiet is asked first, which can take 5 seconds. Only a heater is turned off without asking.
 - **An error after it was sent** means that the printer refused it, stopped with an error, or did not confirm it. Look at the printer before you try again. Bambu Control never repeats a command by itself.
 - **No error** means that the printer's status shows the result. With `response_variable` you also get `sent`: it is `false` when the printer already was as you wanted and nothing was sent.
 
