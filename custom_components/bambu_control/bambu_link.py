@@ -557,13 +557,8 @@ class PrinterLink:
         tap, heard = self._tap, self._tap.heard
         if self.hass.loop.time() - heard < QUIET:
             return
-
-        def heard_again(_state: PrinterState | None = None) -> bool:
-            return self._tap is not tap or tap.heard != heard
-
-        self._publish({"info": {"sequence_id": "0", "command": "get_version"}})
-        await self.wait_for(heard_again, ANSWER_LIMIT)
-        if not heard_again():
+        reply = await self.send({"command": "get_version"}, section="info", reply_timeout=ANSWER_LIMIT)
+        if reply is None and self._tap is tap and tap.heard == heard:
             raise _not_ready(LinkStatus.OFFLINE)
 
     async def send(

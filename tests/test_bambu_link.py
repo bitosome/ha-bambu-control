@@ -417,9 +417,9 @@ async def test_trays_are_registered_before_the_sensors_of_the_printer(hass, prin
     )
     entry = await add_bambu_entry(hass, printer, tmp_path)
     device, registry = printer_device(hass, entry.entry_id).id, er.async_get(hass)
-    on_printer = [n for n, name in enumerate(created) if registry.async_get(name).device_id == device and name.startswith("sensor.")]
-    trays = [n for n, name in enumerate(created) if "_tray_" in name or "spool" in name]
-    assert trays and trays[0] < on_printer[0]
+    sensors = [registry.async_get(entity_id) for entity_id in created if entity_id.startswith("sensor.")]
+    first_tray = next(n for n, entity in enumerate(sensors) if entity.unique_id.endswith("_tray_1"))
+    assert first_tray < next(n for n, entity in enumerate(sensors) if entity.device_id == device)
     await unload(hass, entry, printer)
 
 

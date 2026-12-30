@@ -590,7 +590,8 @@ class FakePrinter:
             if self.silent:
                 return
             if command == "get_version":
-                self.after(0, lambda: self.deliver({"info": self._version()}))
+                answer = {**self._version(), "sequence_id": body["sequence_id"]}
+                self.after(0, lambda: self.deliver({"info": answer}))
             elif command == "pushall":
                 self.after(0, self._push_all)
             elif section != "pushing":

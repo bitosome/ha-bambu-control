@@ -609,6 +609,21 @@ async def test_a_quiet_printer_is_asked_first(call, control, printer, clock) -> 
     assert [body["temp"] for body in printer.commands("set_bed_temp")] == [40, 50]
 
 
+async def test_what_a_quiet_printer_said_comes_before_its_answer(call, printer, clock, monkeypatch) -> None:
+    """After a gap in the network its messages arrive one after the other."""
+    receive = printer._receive
+
+    def late(message) -> None:
+        printer.report(task_id="6201")
+        printer.after(5, lambda: printer.report(gcode_state="RUNNING"))
+        printer.after(10, lambda: receive(message))
+
+    printer._beat.cancel()
+    await clock.advance(12)
+    monkeypatch.setattr(printer, "_receive", late)
+    await refused(printer, call("select_nozzle", nozzle="left"), "printer_busy")
+
+
 async def test_the_printer_goes_between_two_temperatures(call, printer, clock) -> None:
     printer.no_reply.add("set_nozzle_temp")
     printer.no_effect.add("set_nozzle_temp")
