@@ -44,6 +44,7 @@ FREE_LIMIT = 60  # for another command to end: temperatures can be set during th
 READY_LIMIT = 15  # for the connection to come back after a short drop
 BEGIN_LIMIT = 60  # until the printer has the job
 TRAYS_LIMIT = 10  # until it reports the trays; those of the print before may show at first
+HELD_LIMIT = 60  # for bambu_lab to let the next message through: it asks the cloud when a job begins
 WATCH = 20  # a job that cannot begin, without its file for example, fails soon after
 
 UNUSED = NOTHING * 256 + NOTHING  # in print.mapping
@@ -308,8 +309,16 @@ class StartJob:
             await shows(lambda _now: True, 1)
             raise Unconfirmed(notice("not_confirmed"))
         begun = True
-        if not await shows(lambda now: _same_trays(expected, now.mapping), TRAYS_LIMIT):
-            raise self._other_trays(expected)
+        waited = held = 0
+        while not await shows(lambda now: _same_trays(expected, now.mapping), 1):
+            if link.behind:
+                held += 1
+            else:
+                waited += 1
+            if waited >= TRAYS_LIMIT:
+                raise self._other_trays(expected)
+            if held >= HELD_LIMIT:
+                raise Unconfirmed(notice("trays_unknown"))
         await shows(lambda now: now.gcode_state != "PREPARE", WATCH)
 
     def _other_trays(self, expected: tuple[int, ...]) -> Rejected:

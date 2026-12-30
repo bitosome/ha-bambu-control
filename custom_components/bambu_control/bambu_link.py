@@ -156,6 +156,7 @@ class _Tap:
         self.full = False  # a full status has arrived over the present connection
         self.heard = link.hass.loop.time()
         self.asked: float | None = None
+        self.behind = False
         mqtt.on_message = self
 
     def remove(self) -> None:
@@ -179,10 +180,13 @@ class _Tap:
             everything = self._read(json.loads(message.payload))
         except Exception:  # noqa: BLE001
             _LOGGER.debug("Unreadable message from the printer", exc_info=True)
+        self.behind = True
         try:
             self.original(mqtt, userdata, message)
         except Exception:
             _LOGGER.exception("bambu_lab failed on a message of the printer")
+        finally:
+            self.behind = False
         try:
             self.full = self.full or everything  # not earlier: trays and temperatures come from bambu_lab
             if (self.status, self.full) != before:
@@ -348,6 +352,11 @@ class PrinterLink:
         return remove
 
     # Reading
+
+    @property
+    def behind(self) -> bool:
+        """Return True while bambu_lab holds a message: the printer may have said more since."""
+        return self._tap is not None and self._tap.behind
 
     @property
     def _loaded(self) -> bool:

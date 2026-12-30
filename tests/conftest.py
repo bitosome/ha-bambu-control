@@ -77,8 +77,8 @@ def make_printer(hass, monkeypatch: pytest.MonkeyPatch):
 
 
 @pytest.fixture
-def printer(make_printer):
-    return make_printer()
+def printer(request, make_printer):
+    return make_printer(**getattr(request, "param", {}))
 
 
 @pytest.fixture

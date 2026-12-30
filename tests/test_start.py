@@ -773,6 +773,50 @@ async def test_the_trays_of_the_print_before_show_at_first(starter, printer) -> 
     assert await starter.end() == ("started", None)
 
 
+@pytest.fixture
+def held(control):
+    """Let bambu_lab stand still with a message about the job until the event is set: it asks the cloud."""
+    go_on, original = threading.Event(), control.link._tap.original
+
+    def slow(mqtt, userdata, message) -> None:
+        if b"gcode_state" in message.payload:
+            go_on.wait(10)
+        original(mqtt, userdata, message)
+
+    control.link._tap.original = slow
+    yield go_on
+    go_on.set()
+
+
+@pytest.mark.parametrize("printer", [{"threaded": True}], indirect=True)
+@pytest.mark.parametrize(
+    ("mappings", "end"),
+    [(([3], [258]), ("started", None)), (([3], [257]), ("failed", "wrong_trays"))],
+    ids=["right", "wrong"],
+)
+async def test_the_trays_are_judged_when_bambu_lab_lets_the_next_message_through(
+    starter, printer, clock, held, mappings, end
+) -> None:
+    starter.on_stick()
+    printer.report(mapping=[3])
+    reports(printer, *mappings)
+    await starter.begin()
+    await wait_until(lambda: starter.control.state.gcode_state == "PREPARE")
+    await clock.advance(45)
+    assert starter.job.state == "starting"
+    held.set()
+    assert await starter.end(clock) == end
+
+
+@pytest.mark.parametrize("printer", [{"threaded": True}], indirect=True)
+async def test_bambu_lab_never_lets_the_next_message_through(starter, printer, clock, held) -> None:
+    starter.on_stick()
+    printer.report(mapping=[3])
+    reports(printer, [3], [258])
+    await starter.begin()
+    assert await starter.end(clock) == ("unconfirmed", "trays_unknown")
+
+
 async def test_places_of_unused_filaments_do_not_matter() -> None:
     assert start._same_trays((0, 65535, 258, 65535), (0, 0, 258))
     assert not start._same_trays((0, 65535, 258), (0, 65535))
