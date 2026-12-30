@@ -156,7 +156,7 @@ def test_error_code() -> None:
 def test_only_what_matters_is_remembered() -> None:
     status = {
         "command": "push_status",
-        "gcode_state": "IDLE",
+        "mc_percent": 0,
         "job_id": "0",
         "net": {"info": [{"ip": 1}]},
         "device": {"type": 1, "cam": {}, "nozzle": {"info": []}},

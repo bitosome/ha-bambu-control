@@ -19,6 +19,7 @@ KEPT = frozenset(
         "aux",
         "fun",
         "gcode_file",
+        "gcode_state",
         "job_attr",
         "job_id",
         "mapping",

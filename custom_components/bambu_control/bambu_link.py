@@ -403,7 +403,7 @@ class PrinterLink:
 
     def _state(self, model: Any) -> PrinterState:
         raw = self._tap.status
-        gcode_state = str(model.print_job.gcode_state).upper()
+        gcode_state = str(raw.get("gcode_state") or "unknown").upper()
         extruders = decode.parts(raw, "extruder")
         head = decode.extruder_state(raw)
         temperature = model.temperature
