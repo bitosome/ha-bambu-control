@@ -6,6 +6,8 @@ A Home Assistant integration that adds printer commands to the [Bambu Lab integr
 
 It uses the connection that the Bambu Lab integration already has. It opens no connection of its own and never reads or stores the printer's access code. It is made for the Bambu Lab H2D. Other printers get the sensors, but no commands.
 
+For buttons on a dashboard, use it with the [Bambu Lab Printer Card](https://github.com/bitosome/3d-printer-card).
+
 This is a private project, not a product of Bambu Lab.
 
 > No command of Bambu Control has been tried on a real printer yet, only on a simulated one. Read [First use at the printer](#first-use-at-the-printer) before you use it.
@@ -13,16 +15,17 @@ This is a private project, not a product of Bambu Lab.
 <!-- ha-marketplace:exclude-start -->
 ## Install
 
+You need Home Assistant 2026.12 or newer.
+
 1. Set up your printer in the Bambu Lab integration. Version 3.0.2 is tested.
-2. Add `https://github.com/bitosome/ha-bambu-control` to HACS as an **Integration**, download it and restart Home Assistant.
+2. Open Settings > Marketplace, choose **Custom repositories** in its menu and add `https://github.com/bitosome/ha-bambu-control` as an **Integration**. If GitHub is not connected yet, you are asked to connect it.
+3. Download Bambu Control there and restart Home Assistant.
 <!-- ha-marketplace:exclude-end -->
 
 ## Set up
 
 1. Turn on **Developer LAN mode** on the printer. Without it the printer only accepts commands from Bambu Lab's own programs.
 2. Add **Bambu Control** in Settings > Devices & services. It asks nothing and serves all your printers, also those you add later.
-
-Home Assistant 2026.12 or newer is needed.
 
 ### Versions of Bambu Lab
 
@@ -65,7 +68,7 @@ data:
 
 ### Start a print
 
-The Bambu Lab integration keeps files that the printer has printed; how many is one of its options. Bambu Control starts these again, and nothing else: it cannot slice, and it does not see files that are only on the printer. A dashboard card gets the list with everything needed to choose the trays; [docs/contract.md](docs/contract.md) describes it. Without a card, name the file yourself:
+The Bambu Lab integration keeps files that the printer has printed; how many is one of its options. Bambu Control starts these again, and nothing else: it cannot slice, and it does not see files that are only on the printer. The [Bambu Lab Printer Card](https://github.com/bitosome/3d-printer-card) lists these files and shows which trays fit. Without a card, name the file yourself:
 
 ```yaml
 action: bambu_control.start_print
