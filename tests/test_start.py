@@ -931,12 +931,46 @@ async def test_the_ground_is_pulled_away_after_the_command(
     await starter.reach("starting")
     job = starter.job
     await ending(hass, control_entry, bambu_entry, printer)
-    assert (job.state, job.attributes["code"], job.active) == ("unconfirmed", "not_confirmed", False)
+    assert (job.state, job.attributes["code"]) == ("unconfirmed", "not_confirmed")
     await asyncio.sleep(0.1)
     assert len(starter.starts) == 1
     if ending is not _remove_the_printer:
         await wait_until(lambda: sensor(hass, "control").state == "ready")
         assert sensor(hass, "print_start").state == "unconfirmed"
+
+
+@pytest.mark.parametrize("ending", [_reload_bambu_lab, _reload_us])
+@pytest.mark.parametrize("begins", [True, False])
+async def test_no_second_start_while_the_first_may_still_begin(
+    hass, starter, printer, control_entry, bambu_entry, clock, ending, begins
+) -> None:
+    """After a reload nobody follows the command any more, but the printer still has it."""
+
+    def slowly(body):
+        yield 1e6
+        yield from FakePrinter._on_project_file(printer, body)
+
+    starter.on_stick()
+    printer._on_project_file = slowly
+    await starter.begin()
+    await starter.reach("starting")
+    await ending(hass, control_entry, bambu_entry, printer)
+    await wait_until(lambda: sensor(hass, "control").state == "ready")
+    await refused(printer, starter.begin(), "start_in_progress")
+    await refused(printer, starter.call("select_nozzle", nozzle="left"), "start_in_progress")
+    assert starter.job.state == "unconfirmed"
+    if begins:
+        printer.report(gcode_state="PREPARE", task_id="6300")
+        await wait_until(lambda: starter.job.printer.state.gcode_state == "PREPARE")
+        assert starter.job.active is False
+        await refused(printer, starter.begin(), "printer_busy")
+        return
+    await clock.advance(start.BEGIN_LIMIT)
+    assert starter.job.active is False
+    del printer._on_project_file
+    await starter.begin()
+    assert await starter.end() == ("started", None)
+    assert len(starter.starts) == 2
 
 
 async def test_a_reload_while_the_request_is_checked(hass, starter, printer, bambu_entry, monkeypatch) -> None:

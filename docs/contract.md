@@ -129,8 +129,9 @@ others `{"sent": true | false}`. `false` means that the printer already was as w
 
 One command at a time per printer: a second one is refused with `command_running`, never queued. During a start
 `select_nozzle`, `load_filament`, `unload_filament` and `calibrate` are refused with `start_in_progress`; between its last
-check and its result everything else is refused too. Every refusal has its code as `translation_key` (texts in
-`translations/en.json`).
+check and its result everything else is refused too. When a reload interrupts a start whose command was already sent, these
+four and a new start stay refused with `start_in_progress` until the printer shows the job, for at most a minute.
+Every refusal has its code as `translation_key` (texts in `translations/en.json`).
 
 While the printer reports a fire (`0300_8044`, `0300_C056`, `0500_C059`) everything that moves or heats is refused with
 `printer_error`, whatever else the table allows; while it installs an update, with `printer_busy`. Targets of 0 are still

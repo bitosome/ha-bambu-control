@@ -97,14 +97,22 @@ class StartJob:
             ("start_id", "path", "title", "task_name", "progress", "code", "message", "changed_at")
         )
         self._accepting = False  # a request is being checked; the sensor does not show it yet
-        self._sent = False
+        self._sent_at: float | None = None
+        self._task_before = ""  # the printer's job before the command
         self._task: asyncio.Task[None] | None = None
         self._upload: asyncio.Task[bool] | None = None
 
     @property
     def active(self) -> bool:
         """Return True from the first check until the printer has the job, or the start has failed."""
-        return self._accepting or self.state in ACTIVE
+        return self._accepting or self.state in ACTIVE or self._may_still_begin()
+
+    def _may_still_begin(self) -> bool:
+        """Return True while the printer can have a command that a reload has kept us from following."""
+        if self.state != "unconfirmed" or self.printer.hass.loop.time() - self._sent_at >= BEGIN_LIMIT:
+            return False
+        state = self.printer.state
+        return state is None or (state.idle and state.task_id == self._task_before)
 
     async def async_start(self, request: StartRequest) -> str:
         """Check everything, go on in the background and return the start_id."""
@@ -122,7 +130,7 @@ class StartJob:
         finally:
             self._accepting = False
         start_id = uuid4().hex
-        self._sent = False
+        self._sent_at = None
         # An automation can cancel inside of `_show`, so the task has to be there before. It must not run yet
         # either: it would show the next state first.
         self._task = printer.entry.async_create_background_task(
@@ -138,7 +146,7 @@ class StartJob:
         """Give up a start whose command has not been sent."""
         if self.state not in ACTIVE or start_id != self.attributes["start_id"]:
             raise Refused(notice("start_over"))
-        if self._sent:
+        if self._sent_at is not None:
             raise Refused(notice("start_sent"))
         self._end("cancelled")
 
@@ -147,7 +155,7 @@ class StartJob:
         """Let go: Bambu Control or bambu_lab is being unloaded, or the printer was removed."""
         if self.state not in ACTIVE:
             return
-        if self._sent:
+        if self._sent_at is not None:
             self._end("unconfirmed", notice("not_confirmed"))
         else:
             self._end("cancelled", notice("interrupted"))
@@ -178,7 +186,7 @@ class StartJob:
             self._show("failed", err.notice)
         except Exception:
             _LOGGER.exception("The start of a print stopped")
-            if self._sent:
+            if self._sent_at is not None:
                 self._show("unconfirmed", notice("not_confirmed"))
             else:
                 self._show("failed", notice("start_broken"))
@@ -257,12 +265,14 @@ class StartJob:
                 flow_calibration=request.flow_calibration,
                 timelapse=request.timelapse,
             )
-            self._sent = True  # before it shows: what reacts to "starting" comes too late to cancel
+            self._task_before = before.task_id
+            # Before it shows: what reacts to "starting" comes too late to cancel.
+            self._sent_at = printer.hass.loop.time()
             self._show("starting", task_name=message["subtask_name"])
             try:
                 await link.send(message)
             except Refused:
-                self._sent = False
+                self._sent_at = None
                 raise
             await self._follow(before, expected_mapping(file, trays))
 
