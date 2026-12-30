@@ -51,7 +51,7 @@ All actions take the printer's device. A user needs the right to control the pri
 | `bambu_control.load_filament` | Loads a tray, given by its entity, into the nozzle it feeds | Idle, and the AMS is not drying |
 | `bambu_control.unload_filament` | Empties the `left` or `right` nozzle | Idle, and the AMS is not drying |
 | `bambu_control.calibrate` | Runs `bed_leveling`, `vibration`, `motor_noise`, `nozzle_offset` or `high_temperature_bed` | Idle, with an empty plate. The last one also needs empty nozzles |
-| `bambu_control.answer_error` | Answers the error that the printer shows: `ignore`, `retry`, `done`, `dismiss` or `resume` | That error is still there and offers the answer |
+| `bambu_control.answer_error` | Answers the error that the printer shows: `ignore`, `retry`, `done`, `dismiss` or `resume` | That error is still there and offers the answer. During an update of the printer only `dismiss` |
 
 The Control sensor lists what works with your printer in its `supports` attribute.
 

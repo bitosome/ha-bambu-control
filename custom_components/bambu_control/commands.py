@@ -380,6 +380,8 @@ def answer_error(state: PrinterState, code: str, action: str, *, at_printer: boo
         raise _refuse("not_paused")
     if (goes_on or action == errors.RETRY) and state.job_blocks_resume:
         raise _refuse("continue_at_printer")
+    if action != errors.DISMISS:  # the others move something
+        _pass(update_block(state))
 
     if not goes_on:
         then = None

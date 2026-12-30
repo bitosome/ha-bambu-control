@@ -355,6 +355,12 @@ async def test_dismiss(call, control, printer) -> None:
     assert control.link.snapshot().print_error == 0
 
 
+async def test_dismiss_during_an_update(call, control, printer) -> None:
+    all_of(shows(FAN_MESSAGE), UPDATING)(printer)
+    assert await call("answer_error", code="0300_404B", action="dismiss") == {"sent": True}
+    assert control.link.snapshot().print_error == 0
+
+
 async def test_dismiss_counts_when_only_the_window_stays_open(call, printer, clock) -> None:
     printer.report(print_error=FAN_MESSAGE)
     printer.refuse["uiop"] = {"reason": "no"}
@@ -467,6 +473,11 @@ REFUSED = [
     (IGNORE, all_of(pause, lambda p: p.report(job_attr=2 << 4)), "continue_at_printer"),
     (SOLVED, all_of(pause, lambda p: p.report(job_attr=2 << 4)), "continue_at_printer"),
     (SOLVED, lambda p: p.report(print_error=WRONG_PLATE), "not_paused"),
+    # An answer that moves something waits for the end of an update too.
+    (IGNORE, all_of(pause, UPDATING), "printer_busy"),
+    (SOLVED, all_of(pause, UPDATING), "printer_busy"),
+    (("answer_error", {"code": "0700_8010", "action": "retry"}), all_of(shows(0x07008010), UPDATING), "printer_busy"),
+    (("answer_error", {"code": "07FF_8007", "action": "done", "at_printer": True}), all_of(shows(0x07FF8007), UPDATING), "printer_busy"),
     (("answer_error", {"code": "0500_8051", "action": "resume"}), pause, "at_printer_needed"),
     (("answer_error", {"code": "0500_8051", "action": "dismiss"}), pause, "action_not_offered"),
     (("answer_error", {"code": "0700_8010", "action": "retry"}), all_of(lambda p: p.report(print_error=0x07008010, job_attr=2 << 4)), "continue_at_printer"),

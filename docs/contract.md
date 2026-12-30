@@ -152,7 +152,7 @@ sent. While the AMS is being set up, loading, unloading and a start are refused 
 | `load_filament` | `tray` (entity_id) | idle, no filament moving, tray filled, its material and nozzle known, the source of filament that is still in the nozzle known, its AMS and the one that takes the old filament back not drying | loading begins or is done |
 | `unload_filament` | `nozzle` | idle, no filament moving, filament in that nozzle, its AMS not drying | that nozzle begins to empty, or is empty |
 | `calibrate` | booleans `bed_leveling`, `vibration`, `motor_noise`, `nozzle_offset`, `high_temperature_bed`; `plate_is_empty` (`true`) | idle; for the high-temperature bed nothing is loaded | the calibration job runs |
-| `answer_error` | `code` (as shown), `action`, `at_printer` (`true` where the action needs it) | that same error is still there; `ignore` and `resume`: the print is paused and may go on from here | the error clears (and the print stays out of pause for `ignore` / `resume`) |
+| `answer_error` | `code` (as shown), `action`, `at_printer` (`true` where the action needs it) | that same error is still there; `ignore` and `resume`: the print is paused and may go on from here; during an update only `dismiss` | the error clears (and the print stays out of pause for `ignore` / `resume`) |
 
 ## 4. What the card does without Bambu Control, or with another API version
 
