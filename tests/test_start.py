@@ -12,6 +12,7 @@ from types import SimpleNamespace
 from homeassistant.const import EVENT_STATE_CHANGED
 from homeassistant.core import CoreState, callback
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.setup import async_setup_component
 import pytest
 
 from custom_components.bambu_control import start
@@ -532,6 +533,56 @@ async def test_cancel_after_the_command_was_sent(starter, printer, clock) -> Non
     assert await starter.end(clock) == ("started", None)
     await refused(printer, starter.call("cancel_start", start_id=start_id), "start_over")
     assert printer.has_job
+
+
+async def cancel_when(hass, control, state: str) -> None:
+    """Let an automation cancel every start as soon as the sensor shows this state."""
+    data = {"device_id": control.device.id, "start_id": "{{ trigger.to_state.attributes.start_id }}"}
+    automation = {
+        "triggers": [{"trigger": "state", "entity_id": sensor(hass, "print_start").entity_id, "to": state}],
+        "actions": [{"action": f"{DOMAIN}.cancel_start", "data": data}],
+    }
+    assert await async_setup_component(hass, "automation", {"automation": automation})
+    await hass.async_block_till_done()
+
+
+@pytest.mark.parametrize("state", ["checking", "uploading"])
+async def test_an_automation_cancels(hass, starter, printer, control, state) -> None:
+    """It runs inside the write of the state, before the start goes on."""
+    if state == "checking":
+        starter.on_stick()
+    await cancel_when(hass, control, state)
+    await starter.begin()
+    assert await starter.end() == ("cancelled", None)
+    if starter.job._upload is not None:
+        await asyncio.wait([starter.job._upload])
+    await asyncio.sleep(0.05)
+    assert starter.starts == []
+    assert starter.states == ["checking", "cancelled"] if state == "checking" else ["checking", "uploading", "cancelled"]
+    assert starter.job.state == "cancelled"
+
+
+async def test_an_automation_cancels_the_second_start(hass, starter, printer, control) -> None:
+    starter.on_stick()
+    await starter.begin()
+    assert await starter.end() == ("started", None)
+    printer.finish()
+    await cancel_when(hass, control, "checking")
+    await starter.begin()
+    assert await starter.end() == ("cancelled", None)
+    await asyncio.sleep(0.05)
+    assert len(starter.starts) == 1
+    assert starter.job.state == "cancelled"
+
+
+async def test_an_automation_is_too_late(hass, starter, printer, control, caplog) -> None:
+    starter.on_stick()
+    await cancel_when(hass, control, "starting")
+    await starter.begin()
+    assert await starter.end() == ("started", None)
+    assert starter.states == ["checking", "starting", "started"]
+    assert len(starter.starts) == 1
+    assert "The printer already has this print" in caplog.text
 
 
 # What the printer makes of it

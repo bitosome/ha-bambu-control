@@ -123,10 +123,15 @@ class StartJob:
             self._accepting = False
         start_id = uuid4().hex
         self._sent = False
-        self._show("checking", start_id=start_id, path=file.path, title=file.title, task_name=None)
+        # An automation can cancel inside of `_show`, so the task has to be there before. It must not run yet
+        # either: it would show the next state first.
         self._task = printer.entry.async_create_background_task(
-            printer.hass, self._run(_Accepted(request, root, file, state, trays)), f"{DOMAIN} start"
+            printer.hass,
+            self._run(_Accepted(request, root, file, state, trays)),
+            f"{DOMAIN} start",
+            eager_start=False,
         )
+        self._show("checking", start_id=start_id, path=file.path, title=file.title, task_name=None)
         return start_id
 
     async def async_cancel(self, start_id: str) -> None:
@@ -251,8 +256,8 @@ class StartJob:
                 flow_calibration=request.flow_calibration,
                 timelapse=request.timelapse,
             )
+            self._sent = True  # before it shows: what reacts to "starting" comes too late to cancel
             self._show("starting", task_name=message["subtask_name"])
-            self._sent = True
             try:
                 await link.send(message)
             except Refused:
