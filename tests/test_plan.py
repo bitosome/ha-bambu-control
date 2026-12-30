@@ -149,6 +149,8 @@ def test_everything_right() -> None:
         ({"print_error": 0x05FFFFFF}, "printer_error", "Clear it on the printer's screen."),
         ({"print_error": 0x05008051}, "printer_error", "on the printer's screen"),  # its answers need a paused print
         ({"print_error": 0x03008044}, "printer_error", "reports a fire"),
+        ({"updating": True}, "printer_busy", "installing an update"),
+        ({"ams_setting_up": True}, "filament_moving", "AMS is being set up"),
         ({"filament_moving": True}, "filament_moving", "loaded or unloaded"),
         ({"switching": True}, "filament_moving", "switching nozzles"),
         ({"storage_ok": False}, "no_storage", "USB stick"),

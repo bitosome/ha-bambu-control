@@ -121,6 +121,8 @@ class PrinterState:
     features: frozenset[str] = frozenset()  # command names the printer says it knows
     moving_nozzle: Side | None = None  # whose filament is moving; None when nothing moves or not reported
     chamber_cooling: bool | None = None  # the air duct cools the chamber instead of keeping it warm
+    updating: bool = False  # new firmware is being installed
+    ams_setting_up: bool = False
 
     IDLE = frozenset({"IDLE", "FINISH", "FAILED"})
 

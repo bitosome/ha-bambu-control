@@ -376,6 +376,8 @@ LASER = lambda p: p.report(device={"type": 2})  # noqa: E731
 LOADING = lambda p: p.report(ams_status=0x0103)  # noqa: E731
 BUSY_HEAD = lambda p: p.report(device={"extruder": {"state": 2 | 1 << 19}})  # noqa: E731
 SWITCHING = lambda p: p.report(device={"extruder": {"state": 2 | 1 << 8 | 1 << 12}})  # noqa: E731
+UPDATING = lambda p: p.report(upgrade_state={"dis_state": 2, "status": "FLASHING", "progress": "40"})  # noqa: E731
+SETTING_UP = lambda p: p.report(ams={"cali_stat": 1})  # noqa: E731
 NOTHING = lambda p: None  # noqa: E731
 
 
@@ -432,6 +434,10 @@ REFUSED = [
     # A fire comes before everything else, also before the print that it has paused.
     *((action, shows(code), "printer_error") for action in (HEAT, SELECT, LOAD_1, UNLOAD, LEVEL) for code in sorted(plan.FIRE)),
     *((action, all_of(RUNNING, shows(FIRE)), "printer_error") for action in (HEAT, SELECT, LEVEL)),
+    *((action, UPDATING, "printer_busy") for action in (HEAT, SELECT, LOAD_1, UNLOAD, LEVEL)),
+    (SELECT, all_of(PAUSED, UPDATING), "printer_busy"),
+    (LOAD_1, SETTING_UP, "filament_moving"),
+    (UNLOAD, SETTING_UP, "filament_moving"),
     (LOAD_1, lambda p: p.set_tray(0, 0, no_spool()), "tray_empty"),
     (LOAD_1, dry(0), "ams_drying"),
     (LOAD_1, lambda p: p.set_extruder(1, info=NO_NOZZLE), "no_nozzle"),
@@ -480,11 +486,15 @@ async def test_refused(call, control, printer, action, change, key) -> None:
     await refused(printer, call(name, **data), key)
 
 
-@pytest.mark.parametrize("change", [shows(FIRE), all_of(RUNNING, shows(0x0500C059))], ids=["fire", "extinguishing"])
-async def test_heat_can_always_be_switched_off(call, control, printer, change) -> None:
+@pytest.mark.parametrize(
+    ("change", "key"),
+    [(shows(FIRE), "printer_error"), (all_of(RUNNING, shows(0x0500C059)), "printer_error"), (UPDATING, "printer_busy")],
+    ids=["fire", "extinguishing", "update"],
+)
+async def test_heat_can_always_be_switched_off(call, control, printer, change, key) -> None:
     await call("set_temperatures", left_nozzle=200, bed=60)
     change(printer)
-    await refused(printer, call("set_temperatures", left_nozzle=0, bed=70), "printer_error")  # one of them heats
+    await refused(printer, call("set_temperatures", left_nozzle=0, bed=70), key)  # one of them heats
     await call("set_temperatures", left_nozzle=0, right_nozzle=0, bed=0, chamber=0)
     state = control.link.snapshot()
     assert (state.nozzles[LEFT].target, state.bed_target) == (0, 0)

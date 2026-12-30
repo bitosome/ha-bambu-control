@@ -443,6 +443,8 @@ class PrinterLink:
             features=decode.features(raw),
             moving_nozzle=SIDE.get(head.loading),
             chamber_cooling=decode.chamber_cooling(raw),
+            updating=decode.updating(raw),
+            ams_setting_up=decode.ams_setting_up(raw),
         )
 
     @staticmethod

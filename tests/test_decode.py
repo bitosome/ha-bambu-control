@@ -153,19 +153,49 @@ def test_error_code() -> None:
     assert decode.error_code(0x0300400C) == "0300_400C"
 
 
+@pytest.mark.parametrize(
+    ("status", "updating"),
+    [
+        ({"upgrade_state": {"dis_state": 2, "status": "FLASHING"}}, True),
+        ({"upgrade_state": {"dis_state": 0}}, False),
+        ({"upgrade_state": {"dis_state": 1}}, False),  # there is an update
+        ({"upgrade_state": {"dis_state": 3}}, False),  # it is done
+        ({"upgrade_state": {}}, False),
+        ({"upgrade_state": None}, False),
+        ({}, False),
+    ],
+)
+def test_updating(status, updating) -> None:
+    assert decode.updating(decode.kept(status)) is updating
+
+
+@pytest.mark.parametrize(
+    ("cali_stat", "setting_up"), [(0, False), (1, True), (4, True), (5, False), (0x100, False), (0x102, True), (None, False)]
+)
+def test_ams_setting_up(cali_stat, setting_up) -> None:
+    status = decode.kept({"ams": {"cali_stat": cali_stat}})
+    assert decode.ams_setting_up(status) is setting_up
+    # Most messages about the AMS do not repeat it.
+    assert decode.ams_setting_up(decode.merge(status, decode.kept({"ams": {"tray_now": "2"}}))) is setting_up
+
+
 def test_only_what_matters_is_remembered() -> None:
     status = {
         "command": "push_status",
         "mc_percent": 0,
         "job_id": "0",
+        "ams": {"cali_stat": 0, "ams": [{"id": "0"}]},
+        "upgrade_state": {"dis_state": 2, "progress": "40", "message": "12KB/s"},
         "net": {"info": [{"ip": 1}]},
         "device": {"type": 1, "cam": {}, "nozzle": {"info": []}, "airduct": {"modeCur": 1, "parts": [{"id": 16}]}},
     }
     assert decode.kept(status) == {
         "job_id": "0",
+        "ams": {"cali_stat": 0},
+        "upgrade_state": {"dis_state": 2},
         "device": {"type": 1, "nozzle": {"info": []}, "airduct": {"modeCur": 1}},
     }
-    assert decode.kept({"device": None}) == {}
+    assert decode.kept({"device": None, "ams": None, "upgrade_state": None}) == {}
 
 
 def test_chamber_cooling() -> None:

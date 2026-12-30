@@ -50,6 +50,8 @@ def _state(state: PrinterState) -> dict[str, Any]:
         "switching": state.switching,
         "filament_moving": state.filament_moving,
         "calibrating": state.calibrating,
+        "updating": state.updating,
+        "ams_setting_up": state.ams_setting_up,
         "chamber_cooling": state.chamber_cooling,
         "door_open": state.door_open,
         "storage_ok": state.storage_ok,

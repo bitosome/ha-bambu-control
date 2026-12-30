@@ -165,6 +165,7 @@ def first_status() -> dict[str, Any]:
                 ),
             ],
             "ams_exist_bits": "3",
+            "cali_stat": 0,  # 1-4: the AMS are being set up
             "tray_exist_bits": "fb",
             "tray_now": "255",
             "tray_tar": "255",
@@ -242,6 +243,10 @@ def first_status() -> dict[str, Any]:
         "subtask_name": "",
         "task_id": "6200",
         "total_layer_num": 0,
+        "upgrade_state": {  # dis_state 1: there is an update, 2: it is being installed, 3: it is done
+            "consistency_request": False, "dis_state": 0, "force_upgrade": False, "message": "", "module": "",
+            "new_version_state": 2, "progress": "0", "status": "IDLE",
+        },
         "vir_slot": [_holder(254), _holder(255)],
         "wifi_signal": "-46dBm",
     }

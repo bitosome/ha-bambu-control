@@ -256,10 +256,17 @@ def fire_block(state: PrinterState) -> Notice | None:
     return Notice("printer_error", "The printer reports a fire. Go to the printer and look at it.")
 
 
+def update_block(state: PrinterState) -> Notice | None:
+    """Return a notice while the printer updates itself."""
+    if not state.updating:
+        return None
+    return Notice("printer_busy", "The printer is installing an update. Wait until it is done.")
+
+
 def job_block(state: PrinterState) -> Notice | None:
-    """Return a fire, or which job is in the way. A paused one and a calibration are jobs too."""
-    if fire := fire_block(state):
-        return fire
+    """Return a fire, an update, or which job is in the way. A paused one and a calibration are jobs too."""
+    if block := fire_block(state) or update_block(state):
+        return block
     if state.paused:
         return Notice("printer_busy", "A paused print is waiting. Resume or stop it first.")
     if state.calibrating:
@@ -290,6 +297,13 @@ def moving_block(state: PrinterState) -> Notice | None:
     return None
 
 
+def ams_block(state: PrinterState) -> Notice | None:
+    """Return a notice while no AMS can be used."""
+    if not state.ams_setting_up:
+        return None
+    return Notice("filament_moving", "The AMS is being set up. Wait until it is done.")
+
+
 def _printer_blocks(state: PrinterState) -> list[Notice]:
     if job := job_block(state):
         return [job]
@@ -302,6 +316,7 @@ def _printer_blocks(state: PrinterState) -> list[Notice]:
         laser_block(state),
         Notice("printer_error", error) if state.print_error else None,
         moving_block(state),
+        ams_block(state),
         Notice("no_storage", storage) if state.storage_ok is False else None,
     )
     return [notice for notice in notices if notice]

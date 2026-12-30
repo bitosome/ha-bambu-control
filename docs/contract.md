@@ -132,7 +132,8 @@ check and its result everything else is refused too. Every refusal has its code 
 `translations/en.json`).
 
 While the printer reports a fire (`0300_8044`, `0300_C056`, `0500_C059`) everything that moves or heats is refused with
-`printer_error`, whatever else the table allows. Targets of 0 are still sent.
+`printer_error`, whatever else the table allows; while it installs an update, with `printer_busy`. Targets of 0 are still
+sent. While the AMS is being set up, loading, unloading and a start are refused with `filament_moving`.
 
 | Action | Fields | Allowed when | Proof |
 | --- | --- | --- | --- |

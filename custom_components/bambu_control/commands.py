@@ -24,7 +24,15 @@ from .models import (
     Slot,
     Tray,
 )
-from .plan import FILE_MODELS, fire_block, job_block, laser_block, moving_block
+from .plan import (
+    FILE_MODELS,
+    ams_block,
+    fire_block,
+    job_block,
+    laser_block,
+    moving_block,
+    update_block,
+)
 
 LIMITS = {"nozzle": 350, "bed": 120, "chamber": 65}  # °C
 CHAMBER_HEATS_FROM = 40
@@ -165,7 +173,7 @@ def set_temperature(state: PrinterState, part: str, value: int) -> Command | Non
     if _target(state, part) == value:
         return None
     if value:
-        _pass(fire_block(state))
+        _pass(fire_block(state), update_block(state))
     if side:
         nozzle = state.nozzles.get(side)
         if nozzle is None or not nozzle.installed:
@@ -199,7 +207,7 @@ def select_nozzle(state: PrinterState, side: Side) -> Command | None:
     """Use the other nozzle. Also possible while a print is paused."""
     _known_model(state)
     paused_print = state.paused and not state.calibrating
-    busy = fire_block(state) if paused_print else job_block(state)
+    busy = (fire_block(state) or update_block(state)) if paused_print else job_block(state)
     _pass(laser_block(state), busy, moving_block(state))
     if state.active_nozzle == side:
         return None
@@ -224,7 +232,7 @@ def _switch_failed(state: PrinterState) -> bool:
 def load_filament(state: PrinterState, entity_id: str) -> Command | None:
     """Load a tray or an external spool into the nozzle it feeds."""
     _known_model(state)
-    _pass(job_block(state), laser_block(state), moving_block(state))
+    _pass(job_block(state), laser_block(state), moving_block(state), ams_block(state))
     if (tray := state.tray_for(entity_id)) is None:
         raise _refuse("unknown_tray")
     if tray.filled is False:
@@ -257,7 +265,7 @@ def load_filament(state: PrinterState, entity_id: str) -> Command | None:
 def unload_filament(state: PrinterState, side: Side) -> Command | None:
     """Pull the filament out of one nozzle. The command names the AMS it came from, not the nozzle."""
     _known_model(state)
-    _pass(job_block(state), laser_block(state), moving_block(state))
+    _pass(job_block(state), laser_block(state), moving_block(state), ams_block(state))
     nozzle = state.nozzles.get(side)
     if nozzle is None or not nozzle.has_filament:
         raise _refuse("nothing_loaded", side=side)

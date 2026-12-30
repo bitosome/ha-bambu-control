@@ -12,7 +12,7 @@ from typing import Any
 
 from .models import EXTERNAL_UNIT, NOTHING, Flow, Slot
 
-# Status fields that are remembered; of `device` only these parts.
+# Status fields that are remembered; of `device` only these parts, of `upgrade_state` and `ams` one field each.
 KEPT = frozenset(
     {
         "ams_status",
@@ -38,6 +38,8 @@ CALIBRATION_FILE = "auto_cali_for_user"
 CHANGING_FILAMENT = 1  # AMS main status
 COLD_PULL = 7  # AMS main status: someone pulls filament out by hand
 SWITCH_FAILED = 3  # nozzle switch status
+UPDATE_IN_PROGRESS = 2  # upgrade_state.dis_state
+AMS_SETTING_UP = range(1, 5)  # ams.cali_stat, bits 0-7
 
 # Commands that only some firmware knows, by their bit in `print.fun`.
 FEATURES = {10: "calibrate_motor_noise", 39: "set_bed_temp"}
@@ -79,6 +81,9 @@ def bit(value: Any, position: int) -> bool | None:
 def kept(status: dict[str, Any]) -> dict[str, Any]:
     """Return the part of a status message that is remembered."""
     part = {key: value for key, value in status.items() if key in KEPT}
+    for block, key in (("upgrade_state", "dis_state"), ("ams", "cali_stat")):
+        if isinstance(values := status.get(block), dict) and key in values:
+            part[block] = {key: values[key]}
     if isinstance(device := status.get("device"), dict):
         part["device"] = {key: value for key, value in device.items() if key in KEPT_DEVICE}
         # Only the mode: the fans beside it change all the time.
@@ -136,6 +141,16 @@ def filament_moving(status: dict[str, Any]) -> bool:
     """Return True while filament is being loaded, unloaded or pulled."""
     main = (number(status.get("ams_status")) or 0) >> 8 & 0xFF
     return main in (CHANGING_FILAMENT, COLD_PULL) or extruder_state(status).loading is not None
+
+
+def updating(status: dict[str, Any]) -> bool:
+    """Return True while the printer installs new firmware. Its job state does not show that."""
+    return number((status.get("upgrade_state") or {}).get("dis_state")) == UPDATE_IN_PROGRESS
+
+
+def ams_setting_up(status: dict[str, Any]) -> bool:
+    """Return True while the printer gets to know its AMS."""
+    return (number((status.get("ams") or {}).get("cali_stat")) or 0) & 0xFF in AMS_SETTING_UP
 
 
 def calibrating(status: dict[str, Any], idle: bool) -> bool:
