@@ -149,6 +149,8 @@ def test_everything_right() -> None:
         ({"print_error": 0x05FFFFFF}, "printer_error", "Clear it on the printer's screen."),
         ({"print_error": 0x05008051}, "printer_error", "on the printer's screen"),  # its answers need a paused print
         ({"print_error": 0x03008044}, "printer_error", "reports a fire"),
+        ({"print_error": 0x0300400C, "gcode_state": "FAILED"}, "printer_error", "was cancelled. Wait a moment."),
+        ({"print_error": 0x0500400E, "gcode_state": "FAILED"}, "printer_error", "was cancelled. Wait a moment."),
         ({"updating": True}, "printer_busy", "installing an update"),
         ({"ams_setting_up": True}, "filament_moving", "AMS is being set up"),
         ({"filament_moving": True}, "filament_moving", "loaded or unloaded"),

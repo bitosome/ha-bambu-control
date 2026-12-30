@@ -49,6 +49,8 @@ OTHER_COLOR = 100  # black to white is 765; the blacks and whites of two brands 
 
 # "Fire detected", "a minor fire, extinguishing was aborted" and "extinguishing a fire" in Bambu Lab's list.
 FIRE = frozenset({0x03008044, 0x0300C056, 0x0500C059})
+# "The print was cancelled". The first one goes away by itself after some seconds; whether the second does is not known.
+CANCELLED = frozenset({0x0300400C, 0x0500400E})
 
 START_IN_PROGRESS = Notice(
     "start_in_progress", "Another print is being started. Wait until that is done."
@@ -312,6 +314,11 @@ def printer_blocks(state: PrinterState, *, starting: bool = False) -> list[Notic
     clears = errors.actions(state.model, state.print_error).keys() - {errors.IGNORE, errors.RESUME}
     how = "Solve and clear it first." if clears else "Clear it on the printer's screen."
     error = f"The printer still shows an error. {how}"
+    if state.print_error in CANCELLED:
+        error = (
+            "The printer still shows that the last print was cancelled. Wait a moment. "
+            "If it stays, clear it on the printer's screen."
+        )
     storage = "The printer's USB stick is missing or cannot be used. Check the stick."
     notices = (
         laser_block(state),
