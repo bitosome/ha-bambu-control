@@ -361,6 +361,24 @@ async def test_something_private_has_disappeared(
     assert printer.commands("set_nozzle_temp") == []
 
 
+@pytest.mark.parametrize("version", ["3.0.2", "3.0.3"])
+@pytest.mark.parametrize("moved", ["the coordinator", "all of them"])
+async def test_the_coordinator_is_kept_somewhere_else(hass, link, bambu_entry, monkeypatch, moved, version) -> None:
+    """A loaded bambu_lab that hides it is another version, not a missing integration."""
+    monkeypatch.setattr(PrinterLink, "bambu_lab_version", version)
+    with monkeypatch.context() as elsewhere:
+        if moved == "all of them":
+            elsewhere.setitem(hass.data, "bambu_lab", SimpleNamespace())
+        else:
+            elsewhere.delitem(hass.data["bambu_lab"], bambu_entry.entry_id)
+        assert_not_ready(link, LinkStatus.UNTESTED_VERSION)
+        link._updated()
+        for call in (link.send(HEAT), link.async_prints_root()):
+            with pytest.raises(Refused) as refused:
+                await call
+            assert refused.value.notice.values == {"status": "untested_version"}
+
+
 async def test_bambu_lab_unloaded_disabled_and_removed(hass, link, bambu_entry) -> None:
     heard = []
     link.listen(lambda: heard.append(link.status))

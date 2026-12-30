@@ -269,6 +269,20 @@ async def test_untested_version_and_its_option(hass, bambu_entry, fresh_entry, p
     await hass.config_entries.async_unload(fresh_entry.entry_id)
 
 
+@pytest.mark.parametrize("moved", ["the coordinator", "all of them"])
+async def test_a_version_that_keeps_its_coordinator_elsewhere(hass, bambu_entry, fresh_entry, monkeypatch, moved) -> None:
+    monkeypatch.setattr(bambu_link, "TESTED_BAMBU_LAB", frozenset({"3.0.1"}))
+    with monkeypatch.context() as elsewhere:
+        if moved == "all of them":
+            elsewhere.setitem(hass.data, "bambu_lab", object())
+        else:
+            elsewhere.delitem(hass.data["bambu_lab"], bambu_entry.entry_id)
+        assert await hass.config_entries.async_setup(fresh_entry.entry_id)
+        await shows(hass, "control", "untested_version")
+        assert list(issues(hass)) == ["untested_version"]
+        await hass.config_entries.async_unload(fresh_entry.entry_id)
+
+
 async def test_developer_mode_issue(hass, control, bambu_entry, printer, clock) -> None:
     printer.require_signing()
     await shows(hass, "control", "signing_required")

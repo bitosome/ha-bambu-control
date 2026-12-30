@@ -348,12 +348,15 @@ class PrinterLink:
 
     # Reading
 
+    @property
+    def _loaded(self) -> bool:
+        entry = self.hass.config_entries.async_get_entry(self.entry_id)
+        return _is_printer(entry) and entry.state is ConfigEntryState.LOADED
+
     def _coordinator(self) -> Any | None:
         """Return the live coordinator. Look it up each time, never keep it."""
-        entry = self.hass.config_entries.async_get_entry(self.entry_id)
-        if not _is_printer(entry) or entry.state is not ConfigEntryState.LOADED:
-            return None
-        return self.hass.data.get(BAMBU_LAB, {}).get(self.entry_id)
+        coordinators = self.hass.data.get(BAMBU_LAB)
+        return coordinators.get(self.entry_id) if self._loaded and isinstance(coordinators, dict) else None
 
     @property
     def bambu_lab_version(self) -> str | None:
@@ -380,11 +383,13 @@ class PrinterLink:
         entry = self.hass.config_entries.async_get_entry(self.entry_id)
         if entry is not None and entry.state is ConfigEntryState.SETUP_IN_PROGRESS:
             return LinkStatus.STARTING, None
-        if (coordinator := self._coordinator()) is None:
+        if not self._loaded:
             return LinkStatus.UNAVAILABLE_INTEGRATION, None
         if not self._allow_untested and self.bambu_lab_version not in TESTED_BAMBU_LAB:
             return LinkStatus.UNTESTED_VERSION, None
         try:
+            if (coordinator := self._coordinator()) is None:
+                raise LookupError("no coordinator in its usual place")
             status = self._connection(coordinator)
             state = self._state(coordinator.get_model()) if status is LinkStatus.READY else None
         except (AttributeError, LookupError, TypeError, ValueError) as err:
@@ -685,7 +690,7 @@ class PrinterLink:
 
     def _require_coordinator(self) -> Any:
         if (coordinator := self._coordinator()) is None:
-            raise _not_ready(LinkStatus.UNAVAILABLE_INTEGRATION)
+            raise _not_ready(self.status)
         return coordinator
 
 
