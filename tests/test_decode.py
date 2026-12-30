@@ -15,16 +15,16 @@ def extruder(state) -> dict:
 @pytest.mark.parametrize(
     ("state", "active", "switching", "loading"),
     [
-        (2, 0, False, False),  # live: right
-        (274, 1, False, False),  # live: left
-        (2 | 1 << 8 | 1 << 12, None, True, False),  # right, the left one is wanted
-        (2 | 0xF << 4 | 1 << 8 | 2 << 12, None, True, False),  # on its way
-        (2 | 1 << 8, None, True, False),  # not where it should be
-        (2 | 0xF << 4 | 1 << 8 | 3 << 12, None, False, False),  # the switch failed
-        (2 | 1 << 19, 0, False, True),
-        (274 | 1 << 15 | 1 << 19, 1, False, True),
-        (None, None, False, False),
-        ("nonsense", None, False, False),
+        (2, 0, False, None),  # live: right
+        (274, 1, False, None),  # live: left
+        (2 | 1 << 8 | 1 << 12, None, True, None),  # right, the left one is wanted
+        (2 | 0xF << 4 | 1 << 8 | 2 << 12, None, True, None),  # on its way
+        (2 | 1 << 8, None, True, None),  # not where it should be
+        (2 | 0xF << 4 | 1 << 8 | 3 << 12, None, False, None),  # the switch failed
+        (2 | 1 << 19, 0, False, 0),
+        (274 | 1 << 15 | 1 << 19, 1, False, 1),
+        (None, None, False, None),
+        ("nonsense", None, False, None),
     ],
 )
 def test_extruder_state(state, active, switching, loading) -> None:
@@ -159,10 +159,20 @@ def test_only_what_matters_is_remembered() -> None:
         "mc_percent": 0,
         "job_id": "0",
         "net": {"info": [{"ip": 1}]},
-        "device": {"type": 1, "cam": {}, "nozzle": {"info": []}},
+        "device": {"type": 1, "cam": {}, "nozzle": {"info": []}, "airduct": {"modeCur": 1, "parts": [{"id": 16}]}},
     }
-    assert decode.kept(status) == {"job_id": "0", "device": {"type": 1, "nozzle": {"info": []}}}
+    assert decode.kept(status) == {
+        "job_id": "0",
+        "device": {"type": 1, "nozzle": {"info": []}, "airduct": {"modeCur": 1}},
+    }
     assert decode.kept({"device": None}) == {}
+
+
+def test_chamber_cooling() -> None:
+    assert decode.chamber_cooling({"device": {"airduct": {"modeCur": 0}}}) is True
+    assert decode.chamber_cooling({"device": {"airduct": {"modeCur": 1}}}) is False
+    assert decode.chamber_cooling({"device": {"airduct": {}}}) is None
+    assert decode.chamber_cooling({}) is None
 
 
 def test_incremental_status() -> None:

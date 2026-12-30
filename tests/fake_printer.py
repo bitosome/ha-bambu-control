@@ -819,6 +819,8 @@ class FakePrinter:
         if 0 < target < 40:  # the heater does not run below 40 °C
             self._target_chamber(0)
             return {"errno": -4}
+        if target:
+            self.set(device={"airduct": {"modeCur": 1}})  # it switches from cooling to heating by itself
         self._target_chamber(target)
         return None
 

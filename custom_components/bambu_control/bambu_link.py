@@ -121,6 +121,11 @@ def printer_device(hass: HomeAssistant, entry_id: str) -> dr.DeviceEntry | None:
     return dr.async_get(hass).async_get_device_by_identifier(identifier, entry_id)
 
 
+def printer_serial(entry: ConfigEntry) -> str:
+    """Return the serial number of a printer entry."""
+    return str(entry.data["serial"])
+
+
 def entry_id_for_device(hass: HomeAssistant, device_id: str) -> str | None:
     """Return the entry of a printer device; None for an AMS, a spool or anything else."""
     device = dr.async_get(hass).async_get(device_id)
@@ -436,6 +441,8 @@ class PrinterLink:
             },
             trays=self._trays(model, two_nozzles=len(extruders) > 1),
             features=decode.features(raw),
+            moving_nozzle=SIDE.get(head.loading),
+            chamber_cooling=decode.chamber_cooling(raw),
         )
 
     @staticmethod
@@ -449,6 +456,7 @@ class PrinterLink:
             target=decode.number(temperature.target_nozzle_temps[ident]),
             has_filament=decode.has_filament(extruder),
             loaded=decode.loaded_slot(extruder),
+            installed=decode.nozzle_installed(extruder),
         )
 
     def _trays(self, model: Any, *, two_nozzles: bool) -> tuple[Tray, ...]:
@@ -554,6 +562,8 @@ class PrinterLink:
     def _rejected(self, reply: Reply) -> Rejected:
         values = {"command": reply.command, "reason": reply.reason}
         why = reply.reason
+        if errno := decode.number(reply.data.get("errno")):
+            values["errno"] = errno
         if reply.err_code:
             values["code"] = decode.error_code(reply.err_code)
             why = self.error_text(reply.err_code) or why or f"error {values['code']}"

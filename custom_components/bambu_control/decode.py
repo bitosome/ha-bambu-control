@@ -32,6 +32,7 @@ KEPT = frozenset(
     }
 )
 KEPT_DEVICE = frozenset({"type", "extruder", "nozzle"})
+COOLING = 0  # air duct mode
 
 CALIBRATION_FILE = "auto_cali_for_user"
 CHANGING_FILAMENT = 1  # AMS main status
@@ -80,6 +81,9 @@ def kept(status: dict[str, Any]) -> dict[str, Any]:
     part = {key: value for key, value in status.items() if key in KEPT}
     if isinstance(device := status.get("device"), dict):
         part["device"] = {key: value for key, value in device.items() if key in KEPT_DEVICE}
+        # Only the mode: the fans beside it change all the time.
+        if isinstance(airduct := device.get("airduct"), dict) and "modeCur" in airduct:
+            part["device"]["airduct"] = {"modeCur": airduct["modeCur"]}
     return part
 
 
@@ -111,27 +115,27 @@ class ExtruderState:
 
     active: int | None  # None while switching, after a failed switch, or when not reported
     switching: bool
-    loading: bool
+    loading: int | None  # the extruder that loads or unloads
 
 
 def extruder_state(status: dict[str, Any]) -> ExtruderState:
-    """Read bits 4-7 current, 8-11 target, 12-14 switch status, 19 loading or unloading."""
+    """Read bits 4-7 current, 8-11 target, 12-14 switch status, 19 loading or unloading, 15-18 in which."""
     value = number(((status.get("device") or {}).get("extruder") or {}).get("state"))
     if value is None:
-        return ExtruderState(None, False, False)
+        return ExtruderState(None, False, None)
     current, target, switch = value >> 4 & 0xF, value >> 8 & 0xF, value >> 12 & 0x7
     settled = switch == 0 and current == target
     return ExtruderState(
         active=current if settled and current in (0, 1) else None,
         switching=not settled and switch != SWITCH_FAILED,
-        loading=bool(value >> 19 & 1),
+        loading=value >> 15 & 0xF if value >> 19 & 1 else None,
     )
 
 
 def filament_moving(status: dict[str, Any]) -> bool:
     """Return True while filament is being loaded, unloaded or pulled."""
     main = (number(status.get("ams_status")) or 0) >> 8 & 0xFF
-    return main in (CHANGING_FILAMENT, COLD_PULL) or extruder_state(status).loading
+    return main in (CHANGING_FILAMENT, COLD_PULL) or extruder_state(status).loading is not None
 
 
 def calibrating(status: dict[str, Any], idle: bool) -> bool:
@@ -152,6 +156,12 @@ def fdm(status: dict[str, Any]) -> bool | None:
 def job_blocks_resume(status: dict[str, Any]) -> bool:
     """Return True for a job that must be continued at the printer (for example a laser job)."""
     return ((number(status.get("job_attr")) or 0) >> 4 & 0xF) > 1
+
+
+def chamber_cooling(status: dict[str, Any]) -> bool | None:
+    """Return True while the air duct cools the chamber."""
+    mode = number(((status.get("device") or {}).get("airduct") or {}).get("modeCur"))
+    return None if mode is None else mode == COOLING
 
 
 def door_open(status: dict[str, Any]) -> bool | None:

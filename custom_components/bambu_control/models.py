@@ -87,6 +87,7 @@ class Nozzle:
     target: int | None
     has_filament: bool | None
     loaded: Slot | None  # where the filament in this nozzle came from
+    installed: bool | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -118,6 +119,8 @@ class PrinterState:
     nozzles: dict[Side, Nozzle] = field(default_factory=dict)
     trays: tuple[Tray, ...] = ()
     features: frozenset[str] = frozenset()  # command names the printer says it knows
+    moving_nozzle: Side | None = None  # whose filament is moving; None when nothing moves or not reported
+    chamber_cooling: bool | None = None  # the air duct cools the chamber instead of keeping it warm
 
     IDLE = frozenset({"IDLE", "FINISH", "FAILED"})
 

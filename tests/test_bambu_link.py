@@ -114,9 +114,10 @@ async def test_snapshot_of_the_idle_printer(link) -> None:
     assert (state.bed_temperature, state.bed_target) == (25, 0)
     assert (state.chamber_temperature, state.chamber_target) == (25, 0)
     assert state.features == {"set_bed_temp", "calibrate_motor_noise"}
+    assert (state.moving_nozzle, state.chamber_cooling) == (None, True)
     assert state.nozzles == {
-        RIGHT: Nozzle(RIGHT, 0.4, "standard", 31, 0, True, Slot(1, 2)),
-        LEFT: Nozzle(LEFT, 0.4, "standard", 30, 0, False, None),
+        RIGHT: Nozzle(RIGHT, 0.4, "standard", 31, 0, True, Slot(1, 2), True),
+        LEFT: Nozzle(LEFT, 0.4, "standard", 30, 0, False, None, True),
     }
 
 
@@ -547,7 +548,7 @@ async def test_sequence_numbers_stay_below_bambu_studio(printer, link, monkeypat
         ({"result": "Failed", "reason": "no"}, {"reason": "no"}, "no"),
         (
             {"result": "fail", "reason": "", "err_code": AMS_IS_DRYING, "errno": -9},
-            {"reason": "", "code": "0500_C04F"},
+            {"reason": "", "code": "0500_C04F", "errno": -9},
             "drying",
         ),
         ({"result": "success", "reason": "", "err_code": 0x05FFFFFF}, {"reason": "", "code": "05FF_FFFF"}, "05FF_FFFF"),

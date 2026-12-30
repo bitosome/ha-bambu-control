@@ -245,32 +245,50 @@ def _switch(value: Switch) -> int:
 # What blocks a start.
 
 
-def _printer_blocks(state: PrinterState) -> list[Notice]:
+def job_block(state: PrinterState) -> Notice | None:
+    """Return which job is in the way. A paused one and a calibration are jobs too."""
     if state.paused:
-        return [Notice("printer_busy", "A paused print is waiting. Resume or stop it first.")]
+        return Notice("printer_busy", "A paused print is waiting. Resume or stop it first.")
     if state.calibrating:
-        return [Notice("printer_busy", "The printer is calibrating. Wait until it is done.")]
+        return Notice("printer_busy", "The printer is calibrating. Wait until it is done.")
     if state.gcode_state in ("RUNNING", "PREPARE", "SLICING"):
-        return [Notice("printer_busy", "The printer is printing. Wait until it is done.")]
+        return Notice("printer_busy", "The printer is printing. Wait until it is done.")
     if not state.idle:
-        return [Notice("not_ready", "The printer is not ready yet. Wait a moment.")]
-    notices = []
-    if state.fdm is False:
-        message = "The laser or cutting module is in use. Switch the printer back to 3D printing."
-        notices.append(Notice("not_ready", message))
-    if state.print_error:
-        message = "The printer still shows an error. Solve and clear it first."
-        notices.append(Notice("printer_error", message))
+        return Notice("not_ready", "The printer is not ready yet. Wait a moment.")
+    return None
+
+
+def laser_block(state: PrinterState) -> Notice | None:
+    """Return a notice while the printer is not a 3D printer."""
+    if state.fdm is not False:
+        return None
+    message = "The laser or cutting module is in use. Switch the printer back to 3D printing."
+    return Notice("not_ready", message)
+
+
+def moving_block(state: PrinterState) -> Notice | None:
+    """Return what the tool head is busy with."""
     if state.filament_moving:
         message = "Filament is being loaded or unloaded. Wait until it is done."
-        notices.append(Notice("filament_moving", message))
-    elif state.switching:
+        return Notice("filament_moving", message)
+    if state.switching:
         message = "The printer is switching nozzles. Wait until it is done."
-        notices.append(Notice("filament_moving", message))
-    if state.storage_ok is False:
-        message = "The printer's USB stick is missing or cannot be used. Check the stick."
-        notices.append(Notice("no_storage", message))
-    return notices
+        return Notice("filament_moving", message)
+    return None
+
+
+def _printer_blocks(state: PrinterState) -> list[Notice]:
+    if job := job_block(state):
+        return [job]
+    error = "The printer still shows an error. Solve and clear it first."
+    storage = "The printer's USB stick is missing or cannot be used. Check the stick."
+    notices = (
+        laser_block(state),
+        Notice("printer_error", error) if state.print_error else None,
+        moving_block(state),
+        Notice("no_storage", storage) if state.storage_ok is False else None,
+    )
+    return [notice for notice in notices if notice]
 
 
 def _file_problems(file: PrintFile, state: PrinterState) -> list[Notice]:
