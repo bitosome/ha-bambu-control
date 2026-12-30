@@ -128,8 +128,11 @@ class StartJob:
             )
             state = printer.link.snapshot()
             trays = choose(make_plan(file, state), request.trays)
-        finally:
+        except BaseException:
             self._accepting = False
+            self.printer.look()  # the control sensor may show this start since something else has changed
+            raise
+        self._accepting = False
         start_id = uuid4().hex
         self._sent_at = None
         # An automation can cancel inside of `_show`, so the task has to be there before. It must not run yet

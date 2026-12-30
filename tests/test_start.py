@@ -1038,6 +1038,33 @@ async def test_a_reload_while_the_request_is_checked(hass, starter, printer, bam
     assert (starter.job.state, starter.job.active) == ("idle", False)
 
 
+@pytest.mark.parametrize("cancelled", [False, True])
+async def test_a_request_that_comes_to_nothing_leaves_no_trace(
+    hass, starter, printer, control, monkeypatch, cancelled
+) -> None:
+    """Something changes while the file is read, so the control sensor shows a start that never comes."""
+    go_on, find = threading.Event(), control.library.find
+
+    def slow(*args):
+        go_on.wait(10)
+        return find(*args)
+
+    monkeypatch.setattr(control.library, "find", slow)
+    starting = asyncio.create_task(starter.begin(trays={"1": tray(control, 0, 0)}))
+    await wait_until(lambda: starter.job.active)
+    printer.open_door()
+    await wait_until(lambda: sensor(hass, "control").attributes["blocked"] == ["start_in_progress"])
+    if cancelled:  # by a script that starts again, for example
+        starting.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await starting
+        go_on.set()
+    else:
+        go_on.set()
+        await refused(printer, starting, "no_tray")
+    assert sensor(hass, "control").attributes["blocked"] == []
+
+
 async def test_home_assistant_stops_during_the_upload(hass, starter, printer) -> None:
     printer.storage.hold(0)
     await starter.begin()
