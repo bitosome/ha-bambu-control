@@ -312,17 +312,23 @@ class StartJob:
             await shows(lambda _now: True, 1)
             raise Unconfirmed(notice("not_confirmed"))
         begun = True
-        waited = held = 0
-        while not await shows(lambda now: _same_trays(expected, now.mapping), 1):
-            if link.behind:
-                held += 1
-            else:
-                waited += 1
-            if waited >= TRAYS_LIMIT:
-                raise self._other_trays(expected)
-            if held >= HELD_LIMIT:
-                raise Unconfirmed(notice("trays_unknown"))
+
+        async def trays_fit() -> None:
+            waited = held = 0
+            while not await shows(lambda now: _same_trays(expected, now.mapping), 1):
+                if link.behind:
+                    held += 1
+                else:
+                    waited += 1
+                if waited >= TRAYS_LIMIT:
+                    raise self._other_trays(expected)
+                if held >= HELD_LIMIT:
+                    raise Unconfirmed(notice("trays_unknown"))
+
+        await trays_fit()
         await shows(lambda now: now.gcode_state != "PREPARE", WATCH)
+        if not _same_trays(expected, last.mapping):  # at first those of the print before may have fitted
+            await trays_fit()
 
     def _other_trays(self, expected: tuple[int, ...]) -> Rejected:
         """Return the alarm. The print goes on: whether to stop it is for a person to decide."""

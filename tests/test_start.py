@@ -773,6 +773,23 @@ async def test_the_trays_of_the_print_before_show_at_first(starter, printer) -> 
     assert await starter.end() == ("started", None)
 
 
+async def test_the_print_before_used_the_chosen_tray_and_this_one_does_not(starter, printer, clock, caplog) -> None:
+    starter.on_stick()
+    printer.report(mapping=[258])
+    reports(printer, [258], [257], every=50)
+    await starter.begin()
+    assert await starter.end(clock) == ("failed", "wrong_trays")
+    assert "other trays than chosen: (257,) instead of (258,)" in caplog.text
+
+
+async def test_the_printer_clears_the_right_trays_for_a_while(starter, printer, clock) -> None:
+    starter.on_stick()
+    printer.report(mapping=[258])
+    reports(printer, [258], [65535], [258], every=12 / printer.pace)  # the second one shows when the watch ends
+    await starter.begin()
+    assert await starter.end(clock) == ("started", None)
+
+
 @pytest.mark.parametrize("printer", [{"threaded": True}], indirect=True)
 @pytest.mark.parametrize(
     ("mappings", "end"),
@@ -816,6 +833,15 @@ async def test_the_connection_breaks_before_the_trays_show(starter, printer, clo
     await wait_until(lambda: starter.control.state.gcode_state == "PREPARE")
     printer.drop()
     assert await starter.end(clock) == ("unconfirmed", "not_confirmed")
+
+
+async def test_the_connection_breaks_after_the_trays_show(starter, printer, clock) -> None:
+    starter.on_stick()
+    reports(printer, [258], every=1e6)
+    await starter.begin()
+    await wait_until(lambda: starter.control.state.gcode_state == "PREPARE")
+    printer.drop()
+    assert await starter.end(clock) == ("started", None)
 
 
 # One at a time
