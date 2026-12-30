@@ -1,0 +1,145 @@
+start_print:
+  fields:
+    device_id: &printer
+      required: true
+      selector:
+        device:
+          filter:
+            integration: bambu_lab
+            model: H2D
+    path:
+      required: true
+      example: "cache/123456-Test cube.gcode.3mf"
+      selector:
+        text:
+    plate:
+      required: true
+      default: 1
+      selector:
+        number:
+          min: 1
+          max: 99
+          mode: box
+    trays:
+      required: true
+      example: '{"1": "sensor.h2d_ams_2_tray_3"}'
+      selector:
+        object:
+    bed_leveling: &switch
+      default: auto
+      selector:
+        select:
+          translation_key: switch
+          options:
+            - auto
+            - "on"
+            - "off"
+    flow_calibration: *switch
+    timelapse:
+      default: false
+      selector:
+        boolean:
+    plate_is_empty: &plate_is_empty
+      required: true
+      default: false
+      selector:
+        boolean:
+
+cancel_start:
+  fields:
+    device_id: *printer
+    start_id:
+      required: true
+      selector:
+        text:
+
+set_temperatures:
+  fields:
+    device_id: *printer
+    left_nozzle: &nozzle_temperature
+      selector:
+        number:
+          min: 0
+          max: 350
+          unit_of_measurement: "°C"
+          mode: box
+    right_nozzle: *nozzle_temperature
+    bed:
+      selector:
+        number:
+          min: 0
+          max: 120
+          unit_of_measurement: "°C"
+          mode: box
+    chamber:
+      selector:
+        number:
+          min: 0
+          max: 65
+          unit_of_measurement: "°C"
+          mode: box
+
+select_nozzle:
+  fields:
+    device_id: *printer
+    nozzle: &nozzle
+      required: true
+      selector:
+        select:
+          translation_key: nozzle
+          options:
+            - left
+            - right
+
+load_filament:
+  fields:
+    device_id: *printer
+    tray:
+      required: true
+      selector:
+        entity:
+          filter:
+            integration: bambu_lab
+            domain: sensor
+
+unload_filament:
+  fields:
+    device_id: *printer
+    nozzle: *nozzle
+
+calibrate:
+  fields:
+    device_id: *printer
+    bed_leveling: &yes_or_no
+      default: false
+      selector:
+        boolean:
+    vibration: *yes_or_no
+    motor_noise: *yes_or_no
+    nozzle_offset: *yes_or_no
+    high_temperature_bed: *yes_or_no
+    plate_is_empty: *plate_is_empty
+
+answer_error:
+  fields:
+    device_id: *printer
+    code:
+      required: true
+      example: "0500_8051"
+      selector:
+        text:
+    action:
+      required: true
+      selector:
+        select:
+          translation_key: error_action
+          options:
+            - ignore
+            - retry
+            - done
+            - dismiss
+            - resume
+    at_printer:
+      default: false
+      selector:
+        boolean:

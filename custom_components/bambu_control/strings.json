@@ -1,0 +1,418 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "description": "Adds all printers of the Bambu Lab integration."
+      }
+    },
+    "abort": {
+      "no_printer": "Set up your printer in the Bambu Lab integration first."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Bambu Control",
+        "description": "Bambu Control uses internal parts of the Bambu Lab integration. It was tested with version {tested}.",
+        "data": {
+          "allow_untested": "Allow versions of Bambu Lab that were not tested"
+        },
+        "data_description": {
+          "allow_untested": "Commands may then fail or do something else. Try them only next to the printer."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "control": {
+        "name": "Control",
+        "state": {
+          "ready": "Ready",
+          "starting": "Starting",
+          "offline": "Offline",
+          "signing_required": "Developer LAN mode is off",
+          "untested_version": "Bambu Lab version not tested",
+          "unavailable_integration": "Bambu Lab is not loaded"
+        }
+      },
+      "print_start": {
+        "name": "Print start",
+        "state": {
+          "idle": "Idle",
+          "checking": "Checking",
+          "uploading": "Uploading",
+          "starting": "Starting",
+          "started": "Started",
+          "failed": "Failed",
+          "unconfirmed": "Not confirmed",
+          "cancelled": "Cancelled"
+        }
+      },
+      "printer_error": {
+        "name": "Printer error",
+        "state": {
+          "none": "No error"
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "action_not_offered": {
+      "message": "This error has no such answer. Look at the printer's screen."
+    },
+    "ams_drying": {
+      "message": "{ams} is drying. Wait until it is done, or stop the drying."
+    },
+    "ams_too_warm": {
+      "message": "The AMS is too warm for this filament. Let it cool down first."
+    },
+    "at_printer_needed": {
+      "message": "Go to the printer and look at it first, then confirm that."
+    },
+    "chamber_filament": {
+      "message": "The loaded filament does not allow a warm chamber. Unload it first."
+    },
+    "chamber_kept_cool": {
+      "message": "This print keeps the chamber cool. Heat the chamber after the print."
+    },
+    "chamber_too_warm": {
+      "message": "The chamber is too warm for this filament. Let it cool down first."
+    },
+    "command_running": {
+      "message": "Another command is still running. Wait until it is done."
+    },
+    "continue_at_printer": {
+      "message": "This job can only be continued at the printer."
+    },
+    "error_changed": {
+      "message": "The printer no longer shows this error. Check what it shows now."
+    },
+    "error_returned": {
+      "message": "The printer paused again. Solve the problem at the printer."
+    },
+    "filament_moving": {
+      "message": "{message}"
+    },
+    "file_changed": {
+      "message": "{message}"
+    },
+    "file_missing": {
+      "message": "{message}"
+    },
+    "no_nozzle": {
+      "message": "The printer sees no hotend on the {side} side. Check it at the printer."
+    },
+    "no_storage": {
+      "message": "{message}"
+    },
+    "no_tray": {
+      "message": "{message}"
+    },
+    "not_available_yet": {
+      "message": "{message}"
+    },
+    "not_confirmed": {
+      "message": "The command was sent, but the printer did not confirm it. Check the printer before you try again."
+    },
+    "not_offered": {
+      "message": "This printer cannot do that."
+    },
+    "not_paused": {
+      "message": "The print is not paused. Check what the printer shows now."
+    },
+    "not_ready": {
+      "message": "{message}"
+    },
+    "not_set_up": {
+      "message": "Bambu Control is not loaded. Check it under Settings > Devices & services."
+    },
+    "nothing_chosen": {
+      "message": "Choose at least one calibration."
+    },
+    "nothing_loaded": {
+      "message": "There is no filament in the {side} nozzle."
+    },
+    "nozzle_flow": {
+      "message": "{message}"
+    },
+    "nozzle_size": {
+      "message": "{message}"
+    },
+    "nozzle_unknown": {
+      "message": "{message}"
+    },
+    "other_printer_model": {
+      "message": "{message}"
+    },
+    "plate_not_confirmed": {
+      "message": "Check that the build plate is empty, and confirm that."
+    },
+    "print_ended": {
+      "message": "The print has ended. It did not go on."
+    },
+    "printer_busy": {
+      "message": "{message}"
+    },
+    "printer_error": {
+      "message": "{message}"
+    },
+    "printer_refused": {
+      "message": "{message}"
+    },
+    "start_in_progress": {
+      "message": "{message}"
+    },
+    "stopped_with_error": {
+      "message": "The printer stopped with error {error}. Check what it shows."
+    },
+    "switch_failed": {
+      "message": "The printer could not switch nozzles. Check its screen."
+    },
+    "temperature_range": {
+      "message": "The {part} can be set to {range} °C."
+    },
+    "temperatures_failed": {
+      "message": "Not set: {parts}. {reason}"
+    },
+    "tray_empty": {
+      "message": "This tray is empty. Put filament in first."
+    },
+    "tray_not_set": {
+      "message": "The filament in this tray is not set. Set its type first."
+    },
+    "tray_nozzle_unknown": {
+      "message": "The printer does not say which nozzle this tray feeds. Load it at the printer."
+    },
+    "unknown_printer": {
+      "message": "Choose the printer itself, not an AMS or another device."
+    },
+    "unknown_source": {
+      "message": "The printer does not say where this filament came from. Unload it at the printer."
+    },
+    "unknown_tray": {
+      "message": "This is not a tray of this printer. Choose one of its AMS trays or external spools."
+    },
+    "unload_first": {
+      "message": "This calibration needs empty nozzles. Unload the filament first."
+    },
+    "unreadable": {
+      "message": "{message}"
+    },
+    "wrong_nozzle": {
+      "message": "The printer is unloading the other nozzle. Check the printer."
+    }
+  },
+  "issues": {
+    "untested_version": {
+      "title": "This version of Bambu Lab was not tested with Bambu Control",
+      "description": "Bambu Lab {version} is installed. Bambu Control was tested with {tested}, so it sends no commands to the printer.\n\nUpdate Bambu Control. If there is no update yet, you can allow other versions in its options."
+    },
+    "signing_required": {
+      "title": "Developer LAN mode is off on {printer}",
+      "description": "The printer only accepts commands from Bambu Lab's own programs, so Bambu Control cannot control it.\n\nTurn on Developer LAN mode in the network settings on the printer's screen. This message then disappears."
+    }
+  },
+  "selector": {
+    "nozzle": {
+      "options": {
+        "left": "Left",
+        "right": "Right"
+      }
+    },
+    "switch": {
+      "options": {
+        "auto": "Automatic",
+        "on": "On",
+        "off": "Off"
+      }
+    },
+    "error_action": {
+      "options": {
+        "ignore": "Ignore and go on",
+        "retry": "Try again",
+        "done": "Done",
+        "dismiss": "Remove the message",
+        "resume": "Resume"
+      }
+    }
+  },
+  "services": {
+    "start_print": {
+      "name": "Start print",
+      "description": "Starts a print that Home Assistant has saved.",
+      "fields": {
+        "device_id": {
+          "name": "Printer",
+          "description": "The printer itself, not an AMS."
+        },
+        "path": {
+          "name": "File",
+          "description": "The saved print, as the list of prints names it."
+        },
+        "plate": {
+          "name": "Plate number",
+          "description": "The sliced plate in the file."
+        },
+        "trays": {
+          "name": "Trays",
+          "description": "The tray for each filament of the print: its number, then the entity of the tray."
+        },
+        "bed_leveling": {
+          "name": "Bed leveling",
+          "description": "Level the bed before the print."
+        },
+        "flow_calibration": {
+          "name": "Flow calibration",
+          "description": "Calibrate the flow before the print."
+        },
+        "timelapse": {
+          "name": "Timelapse",
+          "description": "Record a timelapse video."
+        },
+        "plate_is_empty": {
+          "name": "Plate is empty",
+          "description": "Confirm that nothing is on the build plate. Nothing is sent without it."
+        }
+      }
+    },
+    "cancel_start": {
+      "name": "Cancel start",
+      "description": "Stops a start before the printer has got it.",
+      "fields": {
+        "device_id": {
+          "name": "Printer",
+          "description": "The printer itself, not an AMS."
+        },
+        "start_id": {
+          "name": "Start",
+          "description": "The start_id of the Print start sensor."
+        }
+      }
+    },
+    "set_temperatures": {
+      "name": "Set temperatures",
+      "description": "Sets one or more target temperatures. 0 turns a heater off.",
+      "fields": {
+        "device_id": {
+          "name": "Printer",
+          "description": "The printer itself, not an AMS."
+        },
+        "left_nozzle": {
+          "name": "Left nozzle",
+          "description": "Up to 350 °C."
+        },
+        "right_nozzle": {
+          "name": "Right nozzle",
+          "description": "Up to 350 °C."
+        },
+        "bed": {
+          "name": "Bed",
+          "description": "Up to 120 °C."
+        },
+        "chamber": {
+          "name": "Chamber",
+          "description": "0 or 40 to 65 °C. The printer cannot heat it to less than 40 °C."
+        }
+      }
+    },
+    "select_nozzle": {
+      "name": "Select nozzle",
+      "description": "Switches to the left or the right nozzle. The printer must be idle or paused.",
+      "fields": {
+        "device_id": {
+          "name": "Printer",
+          "description": "The printer itself, not an AMS."
+        },
+        "nozzle": {
+          "name": "Nozzle",
+          "description": "The nozzle to use."
+        }
+      }
+    },
+    "load_filament": {
+      "name": "Load filament",
+      "description": "Loads a tray into the nozzle that it feeds. The printer must be idle.",
+      "fields": {
+        "device_id": {
+          "name": "Printer",
+          "description": "The printer itself, not an AMS."
+        },
+        "tray": {
+          "name": "Tray",
+          "description": "An AMS tray or an external spool of this printer. Someone must feed an external spool by hand."
+        }
+      }
+    },
+    "unload_filament": {
+      "name": "Unload filament",
+      "description": "Unloads one nozzle. The printer must be idle.",
+      "fields": {
+        "device_id": {
+          "name": "Printer",
+          "description": "The printer itself, not an AMS."
+        },
+        "nozzle": {
+          "name": "Nozzle",
+          "description": "The nozzle to empty. Someone must pull out the filament of an external spool."
+        }
+      }
+    },
+    "calibrate": {
+      "name": "Calibrate",
+      "description": "Runs calibrations of the printer. The printer must be idle and the plate empty.",
+      "fields": {
+        "device_id": {
+          "name": "Printer",
+          "description": "The printer itself, not an AMS."
+        },
+        "bed_leveling": {
+          "name": "Bed leveling",
+          "description": "Measures the bed."
+        },
+        "vibration": {
+          "name": "Vibration",
+          "description": "Measures the vibrations of the tool head."
+        },
+        "motor_noise": {
+          "name": "Motor noise",
+          "description": "Makes the motors quieter."
+        },
+        "nozzle_offset": {
+          "name": "Nozzle offset",
+          "description": "Measures the distance between the two nozzles."
+        },
+        "high_temperature_bed": {
+          "name": "High-temperature bed leveling",
+          "description": "Measures the hot bed. Both nozzles must be empty."
+        },
+        "plate_is_empty": {
+          "name": "Plate is empty",
+          "description": "Confirm that nothing is on the build plate. Nothing is sent without it."
+        }
+      }
+    },
+    "answer_error": {
+      "name": "Answer error",
+      "description": "Answers the error that the printer shows.",
+      "fields": {
+        "device_id": {
+          "name": "Printer",
+          "description": "The printer itself, not an AMS."
+        },
+        "code": {
+          "name": "Error code",
+          "description": "The state of the Printer error sensor. Nothing is sent when the printer shows another error by now."
+        },
+        "action": {
+          "name": "Answer",
+          "description": "One of the answers that the Printer error sensor lists."
+        },
+        "at_printer": {
+          "name": "I am at the printer",
+          "description": "Confirm that someone has looked at the printer. Needed where the sensor says so."
+        }
+      }
+    }
+  }
+}

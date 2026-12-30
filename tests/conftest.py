@@ -6,6 +6,8 @@ need no Home Assistant.
     printer       the simulated H2D (tests/fake_printer.py), before anything talks to it
     bambu_entry   bambu_lab's config entry, loaded, with the printer's entities there
     link          a started PrinterLink for it, ready to send
+    control_entry Bambu Control's config entry, loaded and ready to send
+    control       its `Printer` for the simulated printer
     clock         `await clock.advance(120)` lets two minutes pass on the event loop at once
 """
 
@@ -96,7 +98,8 @@ async def add_bambu_entry(hass, printer, media: Path):
     hass.config.media_dirs = {"local": str(media / "media")}
     # Large or needing a program, and not used by anything tested here.
     for component in ("frontend", "stream", "ffmpeg"):
-        mock_component(hass, component)
+        if component not in hass.config.components:
+            mock_component(hass, component)
     entry = MockConfigEntry(domain="bambu_lab", **entry_data(printer))
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
@@ -128,3 +131,25 @@ async def link(hass, bambu_entry):
     await wait_until(lambda: link.status is LinkStatus.READY)
     yield link
     link.stop()
+
+
+@pytest.fixture
+async def control_entry(hass, bambu_entry):
+    """Bambu Control, set up beside bambu_lab and ready to send."""
+    from pytest_homeassistant.common import MockConfigEntry
+
+    entry = MockConfigEntry(domain="bambu_control", title="Bambu Control")
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    printer = entry.runtime_data.by_entry[bambu_entry.entry_id]
+    await wait_until(lambda: printer.status == "ready")
+    await hass.async_block_till_done()
+    yield entry
+    if entry.state.recoverable and hass.config_entries.async_get_entry(entry.entry_id):
+        await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.fixture
+def control(control_entry, bambu_entry):
+    """The `Printer` of Bambu Control for the simulated printer."""
+    return control_entry.runtime_data.by_entry[bambu_entry.entry_id]

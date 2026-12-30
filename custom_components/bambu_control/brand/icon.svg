@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Bambu Control</title>
+  <!-- A printer: its frame, the tool head on its rail, a print on the plate. -->
+  <rect x="24" y="24" width="464" height="464" rx="104" fill="#1f6f54"/>
+  <rect x="104" y="96" width="304" height="320" rx="36" fill="none" stroke="#fff" stroke-width="28"/>
+  <path d="M118 176h276" stroke="#fff" stroke-width="20"/>
+  <path d="M212 140h88v72l-28 34h-32l-28-34z" fill="#fff"/>
+  <path d="M256 262v14" stroke="#ffb74d" stroke-width="16" stroke-linecap="round"/>
+  <path d="M208 340v-26a14 14 0 0 1 14-14h68a14 14 0 0 1 14 14v26z" fill="#ffb74d"/>
+  <path d="M166 358h180" stroke="#fff" stroke-width="20" stroke-linecap="round"/>
+</svg>

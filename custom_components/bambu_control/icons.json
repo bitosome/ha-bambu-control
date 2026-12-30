@@ -1,0 +1,39 @@
+{
+  "entity": {
+    "sensor": {
+      "control": {
+        "default": "mdi:printer-3d",
+        "state": {
+          "offline": "mdi:printer-3d-off",
+          "signing_required": "mdi:lock",
+          "untested_version": "mdi:alert"
+        }
+      },
+      "print_start": {
+        "default": "mdi:printer-3d-nozzle",
+        "state": {
+          "uploading": "mdi:upload",
+          "started": "mdi:check",
+          "failed": "mdi:alert-circle",
+          "unconfirmed": "mdi:help-circle"
+        }
+      },
+      "printer_error": {
+        "default": "mdi:alert-circle",
+        "state": {
+          "none": "mdi:check-circle"
+        }
+      }
+    }
+  },
+  "services": {
+    "start_print": { "service": "mdi:play" },
+    "cancel_start": { "service": "mdi:cancel" },
+    "set_temperatures": { "service": "mdi:thermometer" },
+    "select_nozzle": { "service": "mdi:swap-horizontal" },
+    "load_filament": { "service": "mdi:tray-arrow-up" },
+    "unload_filament": { "service": "mdi:tray-arrow-down" },
+    "calibrate": { "service": "mdi:tune-vertical" },
+    "answer_error": { "service": "mdi:message-reply" }
+  }
+}
