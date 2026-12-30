@@ -160,7 +160,7 @@ class Printer:
             await self.link.make_sure()
         command = build(self.link.snapshot())
         if command is None and not ask_first:
-            await self.link.make_sure()
+            await self.link.make_sure(caught_up=True)
             command = build(self.link.snapshot())
         if command is None:
             return False

@@ -558,14 +558,15 @@ class PrinterLink:
 
     # Sending
 
-    async def make_sure(self) -> None:
+    async def make_sure(self, *, caught_up: bool = False) -> None:
         """Ask a quiet printer for its version, which changes nothing. Raises Refused when it does not answer.
 
         What it said in the meantime arrives before its answer. So this goes before the look at its state.
+        `caught_up`: ask too while bambu_lab holds a message, for the temperatures in it are not known yet.
         """
         self.snapshot()  # raises unless the link is ready
         tap, heard = self._tap, self._tap.heard
-        if self.hass.loop.time() - heard < QUIET:
+        if self.hass.loop.time() - heard < QUIET and not (caught_up and self.behind):
             return
         reply = await self.send({"command": "get_version"}, section="info", reply_timeout=ANSWER_LIMIT)
         if reply is None and self._tap is tap and tap.heard == heard:

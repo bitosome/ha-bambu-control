@@ -663,6 +663,33 @@ async def test_a_quiet_printer_is_asked_whether_it_is_really_off(call, control, 
         await refused(printer, in_time(clock, call("set_temperatures", bed=0)), "not_ready")
 
 
+@pytest.mark.parametrize("printer", [{"threaded": True}], indirect=True)
+@pytest.mark.parametrize("goes_on", [True, False])
+async def test_heat_seems_off_while_bambu_lab_holds_a_message(hass, call, control, printer, clock, held, goes_on) -> None:
+    """A print has begun and heats the bed. The printer is not quiet, but its temperatures are not known yet."""
+    printer._set_bed(25, 60)
+    printer.report(gcode_state="RUNNING", task_id="6300")
+    await wait_until(lambda: control.link.behind)
+    assert control.link.snapshot().bed_target == 0
+    if goes_on:
+        hass.loop.call_later(0.05, held.set)
+        assert await call("set_temperatures", bed=0) == {"sent": True}
+        assert control.link.snapshot().bed_target == 0
+    else:
+        await refused(printer, in_time(clock, call("set_temperatures", bed=0)), "not_ready")
+
+
+@pytest.mark.parametrize("printer", [{"threaded": True}], indirect=True)
+async def test_heat_does_not_wait_while_bambu_lab_holds_a_message(call, control, printer, held) -> None:
+    printer.report(gcode_state="RUNNING", task_id="6300")
+    await wait_until(lambda: control.link.behind)
+    calling = asyncio.create_task(call("set_temperatures", bed=50))
+    await wait_until(lambda: printer.commands("set_bed_temp"))
+    assert control.link.behind
+    held.set()
+    assert await calling == {"sent": True}
+
+
 async def test_what_a_quiet_printer_said_comes_before_its_answer(call, printer, clock, monkeypatch) -> None:
     """After a gap in the network its messages arrive one after the other."""
     receive = printer._receive

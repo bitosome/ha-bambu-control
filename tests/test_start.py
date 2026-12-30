@@ -773,21 +773,6 @@ async def test_the_trays_of_the_print_before_show_at_first(starter, printer) -> 
     assert await starter.end() == ("started", None)
 
 
-@pytest.fixture
-def held(control):
-    """Let bambu_lab stand still with a message about the job until the event is set: it asks the cloud."""
-    go_on, original = threading.Event(), control.link._tap.original
-
-    def slow(mqtt, userdata, message) -> None:
-        if b"gcode_state" in message.payload:
-            go_on.wait(10)
-        original(mqtt, userdata, message)
-
-    control.link._tap.original = slow
-    yield go_on
-    go_on.set()
-
-
 @pytest.mark.parametrize("printer", [{"threaded": True}], indirect=True)
 @pytest.mark.parametrize(
     ("mappings", "end"),

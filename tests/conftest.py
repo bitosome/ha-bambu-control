@@ -8,6 +8,7 @@ need no Home Assistant.
     link          a started PrinterLink for it, ready to send
     control_entry Bambu Control's config entry, loaded and ready to send
     control       its `Printer` for the simulated printer
+    held          bambu_lab stands still with a message about the job until `held.set()`
     clock         `await clock.advance(120)` lets two minutes pass on the event loop at once
 """
 
@@ -154,3 +155,18 @@ async def control_entry(hass, bambu_entry):
 def control(control_entry, bambu_entry):
     """The `Printer` of Bambu Control for the simulated printer."""
     return control_entry.runtime_data.by_entry[bambu_entry.entry_id]
+
+
+@pytest.fixture
+def held(control):
+    """Let bambu_lab stand still with a message about the job until the event is set: it asks the cloud."""
+    go_on, original = threading.Event(), control.link._tap.original
+
+    def slow(mqtt, userdata, message) -> None:
+        if b"gcode_state" in message.payload:
+            go_on.wait(10)
+        original(mqtt, userdata, message)
+
+    control.link._tap.original = slow
+    yield go_on
+    go_on.set()
