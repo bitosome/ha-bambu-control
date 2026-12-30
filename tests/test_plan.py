@@ -145,7 +145,10 @@ def test_everything_right() -> None:
         ({"gcode_state": "INIT"}, "not_ready", "not ready yet"),
         ({"gcode_state": "OFFLINE"}, "not_ready", "not ready yet"),
         ({"fdm": False}, "not_ready", "laser or cutting module"),
-        ({"print_error": 0x05008051}, "printer_error", "still shows an error"),
+        ({"print_error": 0x0300404B}, "printer_error", "still shows an error. Solve and clear it first."),
+        ({"print_error": 0x05FFFFFF}, "printer_error", "Clear it on the printer's screen."),
+        ({"print_error": 0x05008051}, "printer_error", "on the printer's screen"),  # its answers need a paused print
+        ({"print_error": 0x03008044}, "printer_error", "reports a fire"),
         ({"filament_moving": True}, "filament_moving", "loaded or unloaded"),
         ({"switching": True}, "filament_moving", "switching nozzles"),
         ({"storage_ok": False}, "no_storage", "USB stick"),

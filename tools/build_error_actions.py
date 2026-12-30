@@ -4,7 +4,7 @@
     python tools/build_error_actions.py <h2d-error-actions.json>
 
 The input is Bambu Lab's published action table for the H2D, with our own marks for what is safe from away.
-Only codes, our action names and the mark "at the printer" are kept.
+Only codes, our action names and the mark "at the printer" are kept. ADDED holds what the table lacks.
 """
 
 from __future__ import annotations
@@ -28,6 +28,8 @@ NAMES = {
     "done": "done",
     "ok": "dismiss",
 }
+# Not in the table: a print whose file is missing. The job is over, but its message keeps the next start back.
+ADDED = {"05004002": {"dismiss": False}}
 FIRE_ALARM = "silence_alarm"
 EXTINGUISHING = "0500C059"  # its OK would only take away the message that keeps the printer from being used
 
@@ -47,7 +49,7 @@ def build(table: dict[str, Any]) -> dict[str, dict[str, bool]]:
         actions = {NAMES[name] for name in replaced.get(code, official) if name in NAMES}
         if actions:
             found[code] = {name: name != "dismiss" and name not in safe for name in sorted(actions)}
-    return found
+    return dict(sorted((found | ADDED).items()))
 
 
 def main() -> None:

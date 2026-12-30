@@ -16,6 +16,11 @@ def test_known_errors() -> None:
     assert set(errors.actions("H2D", 0x0300404B)) == {"dismiss"}
 
 
+def test_a_start_without_its_file_can_be_cleared() -> None:
+    """Our own addition: Bambu Lab's table does not name this error, and it keeps the next start back."""
+    assert errors.actions("H2D", 0x05004002) == {"dismiss": False}
+
+
 def test_nothing_is_offered_for_what_is_not_known() -> None:
     assert errors.actions("H2D", 0) == {}
     assert errors.actions("H2D", 0x01020304) == {}
@@ -31,7 +36,7 @@ def test_the_fire_alarm_is_never_answered_from_here() -> None:
 
 def test_the_table_holds_only_known_answers() -> None:
     known = {errors.RESUME, errors.IGNORE, errors.RETRY, errors.DONE, errors.DISMISS}
-    assert len(TABLE) == 409
+    assert len(TABLE) == 410
     for code, offered in TABLE.items():
         assert len(code) == 8 and code == f"{int(code, 16):08X}"
         assert offered and offered.keys() <= known

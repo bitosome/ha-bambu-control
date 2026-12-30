@@ -667,6 +667,15 @@ async def test_the_printer_does_not_find_the_file(starter, printer, before) -> N
     assert "error 0" not in message  # there is a text for it
     assert len(starter.starts) == 1
 
+    # The message stays and keeps the next start back, until it is taken away.
+    printer._on_project_file = begin
+    starter.on_stick()
+    await refused(printer, starter.begin(), "printer_error")
+    assert sensor(starter.hass, "printer_error").attributes["actions"] == [{"action": "dismiss", "at_printer": False}]
+    await starter.call("answer_error", code="0500_4002", action="dismiss")
+    await starter.begin()
+    assert await starter.end() == ("started", None)
+
 
 @pytest.mark.parametrize(("error", "words"), [(0, "no reason"), (0x0BADC0DE, "error 0BAD_C0DE")])
 @pytest.mark.parametrize("before", ["FINISH", "FAILED"])

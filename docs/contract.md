@@ -55,9 +55,9 @@ State: `none` or `0500_8051` style code from the raw value (`bambu_lab` hides un
 Attributes: `message` (the integration's text when it has one, else null), `actions`: list of
 `{"action": "ignore" | "retry" | "done" | "dismiss" | "resume", "at_printer": bool}`. `at_printer` = someone must have
 looked at the printer; the card asks for that (also when the field is missing). Actions come from Bambu Lab's published
-table; several of its buttons share one name here (`resume` also covers "resume with defects" and "problem solved", `retry`
-also "continue", `dismiss` is OK). Unknown code = empty list; a fire also has none. The card asks before `ignore`, `resume` and
-`retry` in any case.
+table, plus `dismiss` for a print whose file is missing (`0500_4002`); several of the table's buttons share one name here
+(`resume` also covers "resume with defects" and "problem solved", `retry` also "continue", `dismiss` is OK). Unknown code =
+empty list; a fire also has none. The card asks before `ignore`, `resume` and `retry` in any case.
 
 ## 2. Reads (WebSocket; need read permission on the printer's `control` entity)
 

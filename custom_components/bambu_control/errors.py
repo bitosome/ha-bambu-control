@@ -1,7 +1,7 @@
 """Which answers an error of the printer offers.
 
-The list is Bambu Lab's own table for the H2D (tools/build_error_actions.py). A code that is not in it, and a
-fire, offer nothing.
+The list is Bambu Lab's own table for the H2D with one addition (tools/build_error_actions.py). A code that is
+not in it, and a fire, offer nothing.
 """
 
 from __future__ import annotations

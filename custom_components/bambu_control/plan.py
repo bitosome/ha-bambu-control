@@ -12,6 +12,7 @@ from math import sqrt
 from pathlib import PurePosixPath
 from typing import Any, Literal
 
+from . import errors
 from .models import (
     NOTHING,
     SIDES,
@@ -292,7 +293,10 @@ def moving_block(state: PrinterState) -> Notice | None:
 def _printer_blocks(state: PrinterState) -> list[Notice]:
     if job := job_block(state):
         return [job]
-    error = "The printer still shows an error. Solve and clear it first."
+    # Ignoring and resuming are for a paused print; they cannot clear what is left over from an old one.
+    clears = errors.actions(state.model, state.print_error).keys() - {errors.IGNORE, errors.RESUME}
+    how = "Solve and clear it first." if clears else "Clear it on the printer's screen."
+    error = f"The printer still shows an error. {how}"
     storage = "The printer's USB stick is missing or cannot be used. Check the stick."
     notices = (
         laser_block(state),
