@@ -207,8 +207,9 @@ class _Tap:
     def _read_status(self, status: dict[str, Any]) -> bool:
         before = self.status
         everything = status.get("msg", 0) == 0
-        self.status = decode.kept(status) if everything else decode.merge(before, decode.kept(status))
-        self._keep_text(decode.number(self.status.get("print_error")))
+        now = decode.kept(status) if everything else decode.merge(before, decode.kept(status))
+        self._keep_text(decode.number(now.get("print_error")))  # before anyone sees the error
+        self.status = now
         if self.status != before or not self.full:
             self._hop(self.link._updated)
         return everything

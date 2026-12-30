@@ -612,6 +612,28 @@ async def test_the_status_does_not_wait_for_bambu_lab(slow_link) -> None:
     assert await link.wait_for(lambda state: state.bed_temperature == 40, 5)
 
 
+async def test_an_error_does_not_show_before_its_text(slow_link, monkeypatch) -> None:
+    """Nothing would say later that the text is there: the state of the printer has not changed again."""
+    from custom_components.bambu_lab.pybambu import utils
+
+    link, printer, _ = slow_link
+    read, asked, found = utils.get_print_error_text, threading.Event(), threading.Event()
+
+    def slowly(*args):  # it is in a packed file
+        asked.set()
+        found.wait(10)
+        return read(*args)
+
+    monkeypatch.setattr(utils, "get_print_error_text", slowly)
+    printer.report(print_error=CANCELLED)
+    await wait_until(asked.is_set)
+    before = link.snapshot().print_error
+    found.set()
+    assert before == 0
+    assert await link.wait_for(lambda state: state.print_error == CANCELLED, 5)
+    assert link.error_text(CANCELLED)
+
+
 async def test_after_a_new_connection_bambu_lab_has_to_know_everything_too(slow_link) -> None:
     link, printer, go_on = slow_link
     printer.drop()
