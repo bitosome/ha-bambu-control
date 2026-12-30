@@ -248,6 +248,8 @@ def load_filament(state: PrinterState, entity_id: str) -> Command | None:
     if nozzle.loaded == tray.slot:
         return None
     old = state.tray_at(nozzle.loaded) if nozzle.loaded else None
+    if nozzle.has_filament and old is None:
+        raise _refuse("unknown_source")
     for unit in (tray, old):  # the old filament goes back into its AMS
         if unit and unit.drying:
             raise _refuse("ams_drying", ams=_ams(unit))

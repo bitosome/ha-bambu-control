@@ -445,6 +445,9 @@ REFUSED = [
     (("load_filament", {"tray": (255, 0)}), NOTHING, "tray_not_set"),
     # The filament that is in the way goes back into an AMS that dries.
     (("load_filament", {"tray": (255, 0)}), all_of(lambda p: p.set_tray(255, 0, spool("PLA", "FFFFFFFF")), dry(1)), "ams_drying"),
+    # Nobody knows where it has to go.
+    (("load_filament", {"tray": (1, 0)}), lambda p: p.set_extruder(0, snow=65535), "unknown_source"),
+    (("load_filament", {"tray": (1, 0)}), lambda p: p.set_extruder(0, snow=3 << 8), "unknown_source"),
     (LOAD_1, lambda p: p.report(ams={"ams": [{**p.status["ams"]["ams"][0], "info": "2E03"}, p.status["ams"]["ams"][1]]}), "tray_nozzle_unknown"),
     (("load_filament", {"tray": "sensor.somewhere_else"}), NOTHING, "unknown_tray"),
     (UNLOAD, dry(1), "ams_drying"),

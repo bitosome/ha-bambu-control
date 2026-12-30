@@ -142,7 +142,7 @@ sent. While the AMS is being set up, loading, unloading and a start are refused 
 | `cancel_start` | `start_id` | before the start command is sent (else `start_sent` or `start_over`), also while `control` is not ready | `print_start` = `cancelled` |
 | `set_temperatures` | any of `left_nozzle`, `right_nozzle`, `bed`, `chamber` (whole °C, 0 = off; the chamber heats from 40) | ready; several changes belong in one call | reported targets |
 | `select_nozzle` | `nozzle` | idle or paused, no filament moving | active nozzle |
-| `load_filament` | `tray` (entity_id) | idle, no filament moving, tray filled, its material and nozzle known, its AMS and the one that takes the old filament back not drying | loading begins or is done |
+| `load_filament` | `tray` (entity_id) | idle, no filament moving, tray filled, its material and nozzle known, the source of filament that is still in the nozzle known, its AMS and the one that takes the old filament back not drying | loading begins or is done |
 | `unload_filament` | `nozzle` | idle, no filament moving, filament in that nozzle, its AMS not drying | that nozzle begins to empty, or is empty |
 | `calibrate` | booleans `bed_leveling`, `vibration`, `motor_noise`, `nozzle_offset`, `high_temperature_bed`; `plate_is_empty` (`true`) | idle; for the high-temperature bed nothing is loaded | the calibration job runs |
 | `answer_error` | `code` (as shown), `action`, `at_printer` (`true` where the action needs it) | that same error is still there; `ignore` and `resume`: the print is paused and may go on from here | the error clears (and the print stays out of pause for `ignore` / `resume`) |
