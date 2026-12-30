@@ -240,6 +240,7 @@ class StartJob:
                 while printer.busy:
                     await asyncio.sleep(0.1)
         with printer.exclusive():
+            await link.make_sure()
             await self._recheck(accepted.root, file)
             # Nothing may be awaited from here until the command is out: `link.send` publishes before it first waits.
             before = link.snapshot()

@@ -141,6 +141,7 @@ class Printer:
             return await self._run(build)
 
     async def _run(self, build: Callable[[PrinterState], Command | None], reply_timeout: float = 10) -> bool:
+        await self.link.make_sure()
         command = build(self.link.snapshot())
         if command is None:
             return False
@@ -195,6 +196,7 @@ class Printer:
     async def set_temperatures(self, wanted: dict[str, int]) -> bool:
         """Set several targets. All are checked first; then one that fails does not keep the others from being set."""
         with self.exclusive():
+            await self.link.make_sure()
             state = self.link.snapshot()
             for part, value in wanted.items():
                 commands.set_temperature(state, part, value)

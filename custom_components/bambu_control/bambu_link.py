@@ -53,6 +53,9 @@ NOT_A_PRINTER = ("makerworld", "filament_inventory")
 # bambu_lab's own watchdog reports the printer offline after 60 s without a message, but it does not run
 # for a printer whose address is unknown.
 SILENCE = 90.0
+# A dead connection does not show for that long. A command needs a printer that was heard just now.
+QUIET = 10.0
+ANSWER_LIMIT = 5.0
 FULL_STATUS_AGAIN = 60.0
 CONNECTING = 0.1
 
@@ -528,6 +531,24 @@ class PrinterLink:
             _LOGGER.warning("bambu_lab %s does not look as expected: %s", self.bambu_lab_version, text)
 
     # Sending
+
+    async def make_sure(self) -> None:
+        """Ask a quiet printer for its version, which changes nothing. Raises Refused when it does not answer.
+
+        What it said in the meantime arrives before its answer. So this goes before the look at its state.
+        """
+        self.snapshot()  # raises unless the link is ready
+        tap, heard = self._tap, self._tap.heard
+        if self.hass.loop.time() - heard < QUIET:
+            return
+
+        def heard_again(_state: PrinterState | None = None) -> bool:
+            return self._tap is not tap or tap.heard != heard
+
+        self._publish({"info": {"sequence_id": "0", "command": "get_version"}})
+        await self.wait_for(heard_again, ANSWER_LIMIT)
+        if not heard_again():
+            raise _not_ready(LinkStatus.OFFLINE)
 
     async def send(
         self, message: dict[str, Any], *, section: str = "print", reply_timeout: float = 10.0

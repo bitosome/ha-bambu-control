@@ -424,6 +424,17 @@ async def test_a_short_drop_during_the_upload(starter, printer) -> None:
     assert len(starter.starts) == 1
 
 
+async def test_the_printer_falls_silent_before_the_command(starter, printer, clock) -> None:
+    starter.on_stick()
+    printer.silent = True
+    printer.set(ams_status=0x0103)  # somebody loads filament there
+    await clock.advance(80)
+    assert starter.control.link.status == "ready"
+    await starter.begin()
+    assert await starter.end(clock) == ("failed", "not_ready")
+    assert starter.starts == []
+
+
 # The upload itself
 
 

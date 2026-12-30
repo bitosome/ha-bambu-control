@@ -6,7 +6,8 @@ connection of its own, stores no credentials and never reads the ones `bambu_lab
 
 Rules that hold for every command:
 
-- **Checked at the moment of sending**, against the printer's live state, whatever the card showed.
+- **Checked at the moment of sending**, against the printer's live state, whatever the card showed. A printer that was
+  quiet for 10 seconds is asked for a sign of life first; when none comes within 5 seconds, the command is refused with `not_ready`.
 - **Sent once.** Nothing is ever retried or queued by this integration.
 - **Answered honestly.** The printer's own reply (matched by command and `sequence_id`) is read, and
   success is claimed only when the printer's status shows the result. "Not confirmed" is its own outcome.

@@ -582,6 +582,40 @@ async def test_every_command_when_the_connection_is_lost(
     assert error.translation_placeholders["status"] == "unavailable_integration"
 
 
+@pytest.mark.parametrize("silence", [12, 55, 85])
+@pytest.mark.parametrize("action", ALL, ids=[action[0] for action in ALL])
+async def test_the_printer_has_gone_and_nobody_has_noticed(call, control, printer, clock, action, silence) -> None:
+    name, data = action[0], data_of(control, action)
+    READY_TO_ANSWER.get(name, NOTHING)(printer)
+    printer.silent = True
+    printer.set(gcode_state="RUNNING", task_id="6201")  # somebody starts a print there
+    await clock.advance(silence)
+    assert control.link.status == "ready"
+    error = await refused(printer, in_time(clock, call(name, **data), 10), "not_ready")
+    assert error.translation_placeholders["status"] == "offline"
+
+
+async def test_a_quiet_printer_is_asked_first(call, control, printer, clock) -> None:
+    printer._beat.cancel()
+    asked = len(printer.commands("get_version", "info"))
+    await call("set_temperatures", bed=40)
+    assert len(printer.commands("get_version", "info")) == asked
+    await clock.advance(30)
+    assert await call("set_temperatures", bed=50) == {"sent": True}
+    assert len(printer.commands("get_version", "info")) == asked + 1
+    assert [body["temp"] for body in printer.commands("set_bed_temp")] == [40, 50]
+
+
+async def test_the_printer_goes_between_two_temperatures(call, printer, clock) -> None:
+    printer.no_reply.add("set_nozzle_temp")
+    printer.no_effect.add("set_nozzle_temp")
+    calling = asyncio.create_task(call("set_temperatures", left_nozzle=200, bed=60))
+    await wait_until(lambda: printer.commands("set_nozzle_temp"))
+    printer.silent = True
+    await failed(clock, calling, "temperatures_failed")
+    assert printer.commands("set_bed_temp") == []
+
+
 async def test_reload_of_bambu_lab_in_the_middle(hass, call, control, printer, bambu_entry, clock) -> None:
     printer.pace = 0.02
     calling = asyncio.create_task(call("select_nozzle", nozzle="left"))
