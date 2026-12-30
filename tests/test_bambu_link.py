@@ -513,6 +513,58 @@ async def test_messages_from_the_mqtt_thread(hass, make_printer, tmp_path) -> No
     await unload(hass, entry, printer)
 
 
+@pytest.fixture
+async def slow_link(hass, make_printer, tmp_path):
+    """A link whose bambu_lab takes its time with a message about the job until `go_on`: it asks the cloud."""
+    from tests.conftest import add_bambu_entry, unload
+
+    printer = make_printer(threaded=True)
+    entry = await add_bambu_entry(hass, printer, tmp_path)
+    link = PrinterLink(hass, entry.entry_id)
+    await link.async_start()
+    await wait_until(lambda: link.status is LinkStatus.READY)
+    go_on, original = threading.Event(), link._tap.original
+    go_on.set()
+
+    def slow(mqtt, userdata, message) -> None:
+        if b"gcode_state" in message.payload:
+            go_on.wait(10)
+        original(mqtt, userdata, message)
+
+    link._tap.original = slow
+    yield link, printer, go_on
+    go_on.set()
+    link.stop()
+    await unload(hass, entry, printer)
+
+
+async def test_the_status_does_not_wait_for_bambu_lab(slow_link) -> None:
+    link, printer, go_on = slow_link
+    heard = []
+    link.listen(lambda: heard.append(link.snapshot().gcode_state))
+    go_on.clear()
+    printer.report(gcode_state="RUNNING", bed_temper=40.0, device={"bed_temp": 40, "bed": {"info": {"temp": 40}}})
+    await wait_until(lambda: "RUNNING" in heard)
+    assert link.snapshot().bed_temperature == 25  # that comes from bambu_lab
+    go_on.set()
+    assert await link.wait_for(lambda state: state.bed_temperature == 40, 5)
+
+
+async def test_after_a_new_connection_bambu_lab_has_to_know_everything_too(slow_link) -> None:
+    link, printer, go_on = slow_link
+    printer.drop()
+    printer.set_tray(1, 2, no_spool())  # unnoticed
+    go_on.clear()
+    printer.reconnect()
+    printer.report(wifi_signal="-50dBm")
+    await wait_until(lambda: link._tap.client._device_confirmed)
+    await asyncio.sleep(0.05)  # the whole status is on its way through bambu_lab
+    assert_not_ready(link, LinkStatus.STARTING)
+    go_on.set()
+    await wait_until(lambda: link.status is LinkStatus.READY)
+    assert link.snapshot().tray_at(Slot(1, 2)).filled is False
+
+
 # Sending
 
 

@@ -170,35 +170,45 @@ class _Tap:
                 self.asked = self.link.hass.loop.time()
         except Exception:  # noqa: BLE001
             _LOGGER.debug("Could not check the connection", exc_info=True)
+        before = self.status, self.full
+        everything = False
+        try:  # before bambu_lab, which may ask the cloud for half a minute when a job begins
+            everything = self._read(json.loads(message.payload))
+        except Exception:  # noqa: BLE001
+            _LOGGER.debug("Unreadable message from the printer", exc_info=True)
         try:
             self.original(mqtt, userdata, message)
         except Exception:
             _LOGGER.exception("bambu_lab failed on a message of the printer")
         try:
-            self._read(json.loads(message.payload))
+            self.full = self.full or everything  # not earlier: trays and temperatures come from bambu_lab
+            if (self.status, self.full) != before:
+                self._hop(self.link._updated)
         except Exception:  # noqa: BLE001
-            _LOGGER.debug("Unreadable message from the printer", exc_info=True)
+            _LOGGER.debug("Could not pass on a change of the printer", exc_info=True)
 
-    def _read(self, data: dict[str, Any]) -> None:
+    def _read(self, data: dict[str, Any]) -> bool:
+        """Remember what matters. Returns True for a full status."""
         self.heard = self.link.hass.loop.time()
+        everything = False
         for body in data.values():
             if not isinstance(body, dict) or "command" not in body:
                 continue
             if body["command"] == "push_status":
-                self._read_status(body)
+                everything = self._read_status(body)
             elif "sequence_id" in body:
                 self._keep_text(decode.number(body.get("err_code")))
                 self._hop(self.link._answered, body)
+        return everything
 
-    def _read_status(self, status: dict[str, Any]) -> None:
-        before = self.status, self.full
-        if status.get("msg", 0) == 0:
-            self.status, self.full = decode.kept(status), True
-        else:
-            self.status = decode.merge(self.status, decode.kept(status))
+    def _read_status(self, status: dict[str, Any]) -> bool:
+        before = self.status
+        everything = status.get("msg", 0) == 0
+        self.status = decode.kept(status) if everything else decode.merge(before, decode.kept(status))
         self._keep_text(decode.number(self.status.get("print_error")))
-        if (self.status, self.full) != before or not self.full:
+        if self.status != before or not self.full:
             self._hop(self.link._updated)
+        return everything
 
     def _hop(self, target: Callable[..., None], *args: Any) -> None:
         self.link.hass.loop.call_soon_threadsafe(target, *args)
