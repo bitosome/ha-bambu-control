@@ -10,6 +10,7 @@ from homeassistant.helpers import issue_registry as ir
 
 from .bambu_link import TESTED_BAMBU_LAB, LinkStatus
 from .const import DOMAIN
+from .plan import FILE_MODELS
 
 if TYPE_CHECKING:
     from .printer import BambuControlEntry, Printer
@@ -32,15 +33,16 @@ def update(hass: HomeAssistant, entry: BambuControlEntry, printers: Collection[P
             "tested": ", ".join(sorted(TESTED_BAMBU_LAB)),
         }
         _create(hass, entry, UNTESTED, UNTESTED, values)
-    elif any(printer.status not in _UNDECIDED for printer in printers):
+    elif not printers or any(printer.status not in _UNDECIDED for printer in printers):
         ir.async_delete_issue(hass, DOMAIN, UNTESTED)
 
     for printer in printers:
         issue_id = f"{SIGNING}_{printer.link.entry_id}"
-        if printer.status is LinkStatus.SIGNING_REQUIRED:
+        # Only for printers that there are commands for: the mode makes a printer less protected.
+        if printer.status is LinkStatus.SIGNING_REQUIRED and printer.device.model in FILE_MODELS:
             name = printer.device.name_by_user or printer.device.name or "?"
             _create(hass, entry, issue_id, SIGNING, {"printer": name})
-        elif printer.status is LinkStatus.READY:
+        elif printer.status in (LinkStatus.READY, LinkStatus.SIGNING_REQUIRED):
             ir.async_delete_issue(hass, DOMAIN, issue_id)
 
 

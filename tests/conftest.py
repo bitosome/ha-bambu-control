@@ -103,7 +103,8 @@ async def add_bambu_entry(hass, printer, media: Path):
     entry = MockConfigEntry(domain="bambu_lab", **entry_data(printer))
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
-    spool = f"H2D_{printer.serial}_ExternalSpool2_external_spool"
+    model = entry.data["device_type"]
+    spool = f"{model}_{printer.serial}_ExternalSpool{'2' if model == 'H2D' else ''}_external_spool"
     await wait_until(lambda: er.async_get(hass).async_get_entity_id("sensor", "bambu_lab", spool))
     await hass.async_block_till_done()
     return entry

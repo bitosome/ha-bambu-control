@@ -15,6 +15,7 @@ from pytest_homeassistant.components.diagnostics import get_diagnostics_for_conf
 from custom_components.bambu_control import bambu_link
 from custom_components.bambu_control.const import CONF_ALLOW_UNTESTED, DOMAIN
 from tests.conftest import add_bambu_entry, unload, wait_until
+from tests.fake_printer import entry_data
 
 SENSORS = ("control", "print_start", "printer_error")
 
@@ -295,6 +296,40 @@ async def test_developer_mode_issue(hass, control, bambu_entry, printer, clock) 
     printer.reconnect()
     await shows(hass, "control", "ready")
     assert issues(hass) == {}
+
+
+async def test_no_developer_mode_issue_for_a_printer_without_commands(
+    hass, printer, fresh_entry, tmp_path, monkeypatch
+) -> None:
+    """Turning on Developer LAN mode would loosen its protection for nothing."""
+    data, version = entry_data(printer), printer._version()
+    data["data"]["device_type"] = "P2S"
+    version["module"][0]["product_name"] = "Bambu Lab P2S"
+    monkeypatch.setattr(printer, "_version", lambda: version)
+    monkeypatch.setattr("tests.fake_printer.entry_data", lambda _printer: data)
+    bambu = await add_bambu_entry(hass, printer, tmp_path)
+    assert await hass.config_entries.async_setup(fresh_entry.entry_id)
+    await shows(hass, "control", "ready")
+    assert sensor(hass, "control").attributes["supports"] == []
+    printer.require_signing()
+    await shows(hass, "control", "signing_required")
+    assert issues(hass) == {}
+    await hass.config_entries.async_unload(fresh_entry.entry_id)
+    await unload(hass, bambu, printer)
+
+
+async def test_the_version_issue_goes_with_the_last_printer(hass, bambu_entry, fresh_entry, printer, monkeypatch) -> None:
+    monkeypatch.setattr(bambu_link, "TESTED_BAMBU_LAB", frozenset({"3.0.1"}))
+    assert await hass.config_entries.async_setup(fresh_entry.entry_id)
+    await shows(hass, "control", "untested_version")
+    assert list(issues(hass)) == ["untested_version"]
+    await unload(hass, bambu_entry, printer)
+    assert list(issues(hass)) == ["untested_version"]  # it may come back
+    await hass.config_entries.async_remove(bambu_entry.entry_id)
+    await hass.async_block_till_done()
+    assert fresh_entry.runtime_data.by_entry == {}
+    assert issues(hass) == {}
+    await hass.config_entries.async_unload(fresh_entry.entry_id)
 
 
 # Diagnostics
