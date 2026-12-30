@@ -143,13 +143,13 @@ async def _async_handle(hass: HomeAssistant, action: Action, call: ServiceCall) 
         await async_require_control(hass, call.context, printer.control_entity_id)
         response = await action(printer, call.data)
     except Refused as refused:
-        raise ServiceValidationError(**_translated(refused.notice)) from refused
+        raise ServiceValidationError(**translated(refused.notice)) from refused
     except Rejected as rejected:
-        raise HomeAssistantError(**_translated(rejected.notice)) from rejected
+        raise HomeAssistantError(**translated(rejected.notice)) from rejected
     return response if call.return_response else None
 
 
-def _translated(notice: Notice) -> dict[str, Any]:
+def translated(notice: Notice) -> dict[str, Any]:
     """Name the text of a notice. Where one code has many texts, the translation is just "{message}"."""
     values = {name: str(value) for name, value in notice.values.items() if value is not None}
     return {

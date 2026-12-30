@@ -10,14 +10,16 @@ from homeassistant.helpers.typing import ConfigType
 from .const import DOMAIN
 from .printer import BambuControlEntry, Printers
 from .services import async_setup_services
+from .websocket import async_setup_websocket
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 PLATFORMS = [Platform.SENSOR]
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Register the actions."""
+    """Register the actions and the reads."""
     async_setup_services(hass)
+    async_setup_websocket(hass)
     return True
 
 
