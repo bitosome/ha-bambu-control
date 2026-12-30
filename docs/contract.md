@@ -116,7 +116,8 @@ While the printer cannot be asked, `blocked` starts with `not_ready` and the tra
 The card asks for the plan again when the printer's status, trays or doors change.
 
 Errors of both reads carry a code, an English message, `translation_key` and placeholders: `not_ready` (`bambu_lab` is not
-loaded), `not_set_up`, `unknown_printer`, `file_missing`, `unreadable`, and Home Assistant's own `unauthorized` and `invalid_format`.
+loaded, or keeps its data elsewhere), `not_set_up`, `unknown_printer`, `file_missing`, `unreadable`, and Home Assistant's own
+`unauthorized` and `invalid_format`.
 
 Block codes: `not_ready`, `printer_busy`, `start_in_progress`, `printer_error`, `filament_moving`, `other_printer_model`,
 `nozzle_size`, `nozzle_flow`, `nozzle_unknown`, `no_tray`, `no_storage`, `file_missing`, `file_changed`, `unreadable`.

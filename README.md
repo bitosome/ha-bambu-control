@@ -46,7 +46,7 @@ All actions take the printer's device. A user needs the right to control the pri
 | --- | --- | --- |
 | `bambu_control.start_print` | Starts a print that Home Assistant has saved. See [below](#start-a-print) | Idle, and everything fits |
 | `bambu_control.cancel_start` | Gives up a start, named by its `start_id` | Until the start command is sent |
-| `bambu_control.set_temperatures` | Sets `left_nozzle`, `right_nozzle` (up to 350 °C), `bed` (up to 120 °C) and `chamber` (40 to 65 °C). 0 turns a heater off | Always |
+| `bambu_control.set_temperatures` | Sets `left_nozzle`, `right_nozzle` (up to 350 °C), `bed` (up to 120 °C) and `chamber` (40 to 65 °C). 0 turns a heater off | Always. During a fire alarm or an update of the printer only 0 |
 | `bambu_control.select_nozzle` | Switches to the `left` or `right` nozzle | Idle or paused |
 | `bambu_control.load_filament` | Loads a tray, given by its entity, into the nozzle it feeds | Idle, and the AMS is not drying |
 | `bambu_control.unload_filament` | Empties the `left` or `right` nozzle | Idle, and the AMS is not drying |
@@ -90,11 +90,11 @@ A start is refused while any job exists, also a paused one, and while the printe
 
 - **Not confirmed** means that nobody knows whether the print began. Look at the printer before you try again.
 - "The printer uses other trays than you chose" is an alarm: the print is running. Bambu Control does not stop it for you.
-- When Bambu Lab or Bambu Control is reloaded before the command is sent, the start is cancelled. After that, it becomes **Not confirmed**.
+- When Bambu Lab or Bambu Control is reloaded before the command is sent, the start is cancelled. After that, it becomes **Not confirmed**, and a new start is refused for up to a minute, because the printer may still begin.
 
 ### What an action tells you
 
-- **An error before anything was sent** says why the command was refused. The state of the printer is checked at that moment, not what a dashboard showed.
+- **An error before anything was sent** says why the command was refused. The state of the printer is checked at that moment, not what a dashboard showed. A printer that has been quiet is asked first, which can take 5 seconds.
 - **An error after it was sent** means that the printer refused it, stopped with an error, or did not confirm it. Look at the printer before you try again. Bambu Control never repeats a command by itself.
 - **No error** means that the printer's status shows the result. With `response_variable` you also get `sent`: it is `false` when the printer already was as you wanted and nothing was sent.
 
