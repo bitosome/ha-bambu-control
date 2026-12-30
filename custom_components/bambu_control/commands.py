@@ -46,6 +46,7 @@ CALIBRATIONS = {
 
 # What the card can offer. `calibrate_motor_noise` depends on the firmware.
 SUPPORTS = (
+    "start_print",
     "nozzle_temperature",
     "bed_temperature",
     "chamber_temperature",
@@ -69,6 +70,7 @@ TEXTS = {
     "continue_at_printer": "This job can only be continued at the printer.",
     "error_changed": "The printer no longer shows this error. Check what it shows now.",
     "error_returned": "The printer paused again. Solve the problem at the printer.",
+    "interrupted": "The connection to the printer was interrupted before the print was sent. Start it again.",
     "no_nozzle": "The printer sees no hotend on the {side} side. Check it at the printer.",
     "not_confirmed": "The command was sent, but the printer did not confirm it. Check the printer before you try again.",
     "not_offered": "This printer cannot do that.",
@@ -78,18 +80,28 @@ TEXTS = {
     "nothing_loaded": "There is no filament in the {side} nozzle.",
     "plate_not_confirmed": "Check that the build plate is empty, and confirm that.",
     "print_ended": "The print has ended. It did not go on.",
+    "printer_used": "The printer has done something else in the meantime. Check the plate and start the print again.",
+    "start_broken": "An unexpected error stopped the start. Nothing was sent. The log of Home Assistant says more.",
+    "start_failed": "The printer did not start the print: {reason}",
+    "start_over": "This start is already over.",
+    "start_sent": "The printer already has this print. Stop the print instead.",
     "stopped_with_error": "The printer stopped with error {error}. Check what it shows.",
     "switch_failed": "The printer could not switch nozzles. Check its screen.",
     "temperature_range": "The {part} can be set to {range} °C.",
     "temperatures_failed": "Not set: {parts}. {reason}",
+    "tray_changed": "The filament in a chosen tray has changed. Check the trays and start the print again.",
     "tray_empty": "This tray is empty. Put filament in first.",
     "tray_not_set": "The filament in this tray is not set. Set its type first.",
     "tray_nozzle_unknown": "The printer does not say which nozzle this tray feeds. Load it at the printer.",
+    "trays_unknown": "The print has begun, but the printer does not say which trays it uses. Check the printer.",
     "unknown_printer": "Choose the printer itself, not an AMS or another device.",
     "unknown_source": "The printer does not say where this filament came from. Unload it at the printer.",
     "unknown_tray": "This is not a tray of this printer. Choose one of its AMS trays or external spools.",
     "unload_first": "This calibration needs empty nozzles. Unload the filament first.",
+    "upload_failed": "The file could not be copied to the printer. Check its USB stick and its network connection.",
+    "upload_too_slow": "Copying the file took more than {minutes} minutes. Check the printer's network connection.",
     "wrong_nozzle": "The printer is unloading the other nozzle. Check the printer.",
+    "wrong_trays": "The printer uses other trays than you chose. Stop the print and check the trays.",
 }
 
 # `errno` in the printer's answer, where its own reason says little.

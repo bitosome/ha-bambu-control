@@ -69,9 +69,9 @@ async def test_control_sensor(hass, control) -> None:
     attributes = dict(state.attributes)
     assert (attributes["api_version"], attributes["version"], attributes["bambu_lab_version"]) == (1, "0.1.0", "3.0.2")
     assert attributes["supports"] == [
-        "nozzle_temperature", "bed_temperature", "chamber_temperature", "select_nozzle", "load_filament",
-        "unload_filament", "answer_error", "calibrate_bed_leveling", "calibrate_vibration", "calibrate_motor_noise",
-        "calibrate_nozzle_offset", "calibrate_high_temperature_bed",
+        "start_print", "nozzle_temperature", "bed_temperature", "chamber_temperature", "select_nozzle",
+        "load_filament", "unload_filament", "answer_error", "calibrate_bed_leveling", "calibrate_vibration",
+        "calibrate_motor_noise", "calibrate_nozzle_offset", "calibrate_high_temperature_bed",
     ]  # fmt: skip
     assert attributes["limits"] == {"nozzle": 350, "bed": 120, "chamber": 65}
     assert attributes["nozzles"] == {side: {"diameter": 0.4, "flow": "standard"} for side in ("left", "right")}

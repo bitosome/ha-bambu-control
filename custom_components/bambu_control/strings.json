@@ -100,6 +100,9 @@
     "file_missing": {
       "message": "{message}"
     },
+    "interrupted": {
+      "message": "The connection to the printer was interrupted before the print was sent. Start it again."
+    },
     "no_nozzle": {
       "message": "The printer sees no hotend on the {side} side. Check it at the printer."
     },
@@ -107,9 +110,6 @@
       "message": "{message}"
     },
     "no_tray": {
-      "message": "{message}"
-    },
-    "not_available_yet": {
       "message": "{message}"
     },
     "not_confirmed": {
@@ -160,8 +160,23 @@
     "printer_refused": {
       "message": "{message}"
     },
+    "printer_used": {
+      "message": "The printer has done something else in the meantime. Check the plate and start the print again."
+    },
+    "start_broken": {
+      "message": "An unexpected error stopped the start. Nothing was sent. The log of Home Assistant says more."
+    },
+    "start_failed": {
+      "message": "The printer did not start the print: {reason}"
+    },
     "start_in_progress": {
       "message": "{message}"
+    },
+    "start_over": {
+      "message": "This start is already over."
+    },
+    "start_sent": {
+      "message": "The printer already has this print. Stop the print instead."
     },
     "stopped_with_error": {
       "message": "The printer stopped with error {error}. Check what it shows."
@@ -175,6 +190,9 @@
     "temperatures_failed": {
       "message": "Not set: {parts}. {reason}"
     },
+    "tray_changed": {
+      "message": "The filament in a chosen tray has changed. Check the trays and start the print again."
+    },
     "tray_empty": {
       "message": "This tray is empty. Put filament in first."
     },
@@ -183,6 +201,9 @@
     },
     "tray_nozzle_unknown": {
       "message": "The printer does not say which nozzle this tray feeds. Load it at the printer."
+    },
+    "trays_unknown": {
+      "message": "The print has begun, but the printer does not say which trays it uses. Check the printer."
     },
     "unknown_printer": {
       "message": "Choose the printer itself, not an AMS or another device."
@@ -199,8 +220,17 @@
     "unreadable": {
       "message": "{message}"
     },
+    "upload_failed": {
+      "message": "The file could not be copied to the printer. Check its USB stick and its network connection."
+    },
+    "upload_too_slow": {
+      "message": "Copying the file took more than {minutes} minutes. Check the printer's network connection."
+    },
     "wrong_nozzle": {
       "message": "The printer is unloading the other nozzle. Check the printer."
+    },
+    "wrong_trays": {
+      "message": "The printer uses other trays than you chose. Stop the print and check the trays."
     }
   },
   "issues": {

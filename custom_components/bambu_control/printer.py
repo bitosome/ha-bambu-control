@@ -25,9 +25,11 @@ from .bambu_link import (
 )
 from .commands import Command, notice
 from .const import CONF_ALLOW_UNTESTED, CONTROL, DOMAIN
+from .media import SignedMedia
 from .models import Notice, PrinterState, Refused, Rejected
 from .plan import START_IN_PROGRESS
-from .start import StartJob
+from .prints import PrintLibrary
+from .start import start_job
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -50,7 +52,9 @@ class Printer:
         )
         self.status = LinkStatus.STARTING
         self.state: PrinterState | None = None  # the last one known, also while the printer is offline
-        self.start = StartJob(self)
+        self.library = entry.runtime_data.library
+        self.media = entry.runtime_data.media
+        self.start = start_job(self)
         self._listeners: list[Callable[[], None]] = []
         self._cleanup: list[Callable[[], None]] = []
         self._busy = False
@@ -81,6 +85,8 @@ class Printer:
             self.status = LinkStatus.READY
         except Refused as refused:
             self.status = LinkStatus(refused.notice.values["status"])
+        if self.status is LinkStatus.UNAVAILABLE_INTEGRATION:
+            self.start.stop()  # its connection and its upload belong to the bambu_lab that is gone
         if (self.status, self.state) != before:
             self.changed()
 
@@ -108,6 +114,11 @@ class Printer:
         return er.async_get(self.hass).async_get_entity_id("sensor", DOMAIN, f"{self.serial}_{CONTROL}")
 
     # Commands
+
+    @property
+    def busy(self) -> bool:
+        """Return True while a command runs."""
+        return self._busy
 
     @contextmanager
     def exclusive(self) -> Iterator[None]:
@@ -210,6 +221,8 @@ class Printers:
     def __init__(self, hass: HomeAssistant, entry: BambuControlEntry) -> None:
         self.hass = hass
         self.entry = entry
+        self.library = PrintLibrary()
+        self.media = SignedMedia(hass)
         self.by_entry: dict[str, Printer] = {}  # by the id of the bambu_lab entry
         self._add_entities: list[Callable[[Printer], None]] = []
 

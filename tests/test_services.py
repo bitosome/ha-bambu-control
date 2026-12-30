@@ -8,7 +8,7 @@ import time
 
 from homeassistant.core import Context
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError, Unauthorized
-from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.helpers import device_registry as dr
 import probatio
 import pytest
 
@@ -639,14 +639,7 @@ async def test_without_a_response(hass, control, printer) -> None:
     assert len(printer.commands("set_bed_temp")) == 1
 
 
-# Until the start job is there
-
-
-async def test_starting_a_print_is_not_available_yet(hass, call, control, printer) -> None:
-    await refused(printer, call("start_print", **PRINT), "not_available_yet")
-    await refused(printer, call("cancel_start", start_id="1"), "not_available_yet")
-    entity_id = er.async_get(hass).async_get_entity_id("sensor", DOMAIN, "MOCK-H2D_control")
-    assert "start_print" not in hass.states.get(entity_id).attributes["supports"]
+# Start print: the rest is in test_start.py
 
 
 async def test_start_print_hands_over_what_was_chosen(call, control, monkeypatch) -> None:
