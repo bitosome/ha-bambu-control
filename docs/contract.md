@@ -86,8 +86,10 @@ empty list; a fire also has none. The card asks before `ignore`, `resume` and `r
 While the printer cannot be asked, `problem` is the lasting reason from its last known state, else `not_ready`: ask again
 when `control` becomes `ready`.
 
-Newest first. Unreadable files are counted in `skipped`, never shown half-parsed. Pictures and videos are signed URLs,
-stable for hours so browsers can cache them; after a Core restart the card asks again once.
+Newest first. Unreadable files are counted in `skipped`, never shown half-parsed. Pictures and videos are signed URLs.
+Each works for 24 hours and stays the same for 12, so that browsers can cache it: a link in a new list has at least 12 hours
+left. A Core restart ends them all. The card asks again before that time is over, after a lost connection, and once when a
+picture does not load; it never loads a link that is too old, as Home Assistant reports that as a failed login.
 
 ### `bambu_control/plan` `{device_id, path, plate}`
 
