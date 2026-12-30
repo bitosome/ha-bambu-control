@@ -142,6 +142,7 @@ Every refusal has its code as `translation_key` (texts in `translations/en.json`
 While the printer reports a fire (`0300_8044`, `0300_C056`, `0500_C059`) everything that moves or heats is refused with
 `printer_error`, whatever else the table allows; while it installs an update, with `printer_busy`. Targets of 0 are still
 sent. While the AMS is being set up, loading, unloading and a start are refused with `filament_moving`.
+During a fire the card also holds back what it sends through `bambu_lab`: Resume, movements, drying and higher targets.
 
 | Action | Fields | Allowed when | Proof |
 | --- | --- | --- | --- |
