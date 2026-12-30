@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from custom_components.bambu_control import errors
+from custom_components.bambu_control import errors, plan
 
 TABLE = json.loads(Path(errors.__file__).with_name("h2d_error_actions.json").read_text())["codes"]
 
@@ -24,13 +24,14 @@ def test_nothing_is_offered_for_what_is_not_known() -> None:
 
 
 def test_the_fire_alarm_is_never_answered_from_here() -> None:
-    for code in (0x03008044, 0x0300C056):
+    assert plan.FIRE == {0x03008044, 0x0300C056, 0x0500C059}
+    for code in plan.FIRE:
         assert errors.actions("H2D", code) == {}
 
 
 def test_the_table_holds_only_known_answers() -> None:
     known = {errors.RESUME, errors.IGNORE, errors.RETRY, errors.DONE, errors.DISMISS}
-    assert len(TABLE) == 410
+    assert len(TABLE) == 409
     for code, offered in TABLE.items():
         assert len(code) == 8 and code == f"{int(code, 16):08X}"
         assert offered and offered.keys() <= known

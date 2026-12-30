@@ -46,6 +46,9 @@ SPOOL_GRAMS = 1000  # the printer reports percent only; most spools hold 1 kg
 LOW_PERCENT = 5
 OTHER_COLOR = 100  # black to white is 765; the blacks and whites of two brands stay below 80
 
+# "Fire detected", "a minor fire, extinguishing was aborted" and "extinguishing a fire" in Bambu Lab's list.
+FIRE = frozenset({0x03008044, 0x0300C056, 0x0500C059})
+
 START_IN_PROGRESS = Notice(
     "start_in_progress", "Another print is being started. Wait until that is done."
 )
@@ -245,8 +248,17 @@ def _switch(value: Switch) -> int:
 # What blocks a start.
 
 
+def fire_block(state: PrinterState) -> Notice | None:
+    """Return a notice while the printer reports a fire. Only switching heat off is allowed then."""
+    if state.print_error not in FIRE:
+        return None
+    return Notice("printer_error", "The printer reports a fire. Go to the printer and look at it.")
+
+
 def job_block(state: PrinterState) -> Notice | None:
-    """Return which job is in the way. A paused one and a calibration are jobs too."""
+    """Return a fire, or which job is in the way. A paused one and a calibration are jobs too."""
+    if fire := fire_block(state):
+        return fire
     if state.paused:
         return Notice("printer_busy", "A paused print is waiting. Resume or stop it first.")
     if state.calibrating:

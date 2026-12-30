@@ -24,7 +24,7 @@ from .models import (
     Slot,
     Tray,
 )
-from .plan import FILE_MODELS, job_block, laser_block, moving_block
+from .plan import FILE_MODELS, fire_block, job_block, laser_block, moving_block
 
 LIMITS = {"nozzle": 350, "bed": 120, "chamber": 65}  # °C
 CHAMBER_HEATS_FROM = 40
@@ -155,7 +155,7 @@ def supports(state: PrinterState | None) -> list[str]:
 
 
 def set_temperature(state: PrinterState, part: str, value: int) -> Command | None:
-    """Set one target. Allowed in every state, also while printing."""
+    """Set one target. Switching off is allowed in every state, heating also while printing."""
     _known_model(state)
     side = NOZZLES.get(part)
     limit = LIMITS["nozzle" if side else part]
@@ -164,6 +164,8 @@ def set_temperature(state: PrinterState, part: str, value: int) -> Command | Non
         raise _refuse("temperature_range", part=PARTS[part], range=allowed)
     if _target(state, part) == value:
         return None
+    if value:
+        _pass(fire_block(state))
     if side:
         nozzle = state.nozzles.get(side)
         if nozzle is None or not nozzle.installed:
@@ -197,7 +199,8 @@ def select_nozzle(state: PrinterState, side: Side) -> Command | None:
     """Use the other nozzle. Also possible while a print is paused."""
     _known_model(state)
     paused_print = state.paused and not state.calibrating
-    _pass(laser_block(state), None if paused_print else job_block(state), moving_block(state))
+    busy = fire_block(state) if paused_print else job_block(state)
+    _pass(laser_block(state), busy, moving_block(state))
     if state.active_nozzle == side:
         return None
     if not (nozzle := state.nozzles.get(side)) or not nozzle.installed:

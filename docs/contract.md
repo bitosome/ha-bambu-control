@@ -56,7 +56,8 @@ Attributes: `message` (the integration's text when it has one, else null), `acti
 `{"action": "ignore" | "retry" | "done" | "dismiss" | "resume", "at_printer": bool}`. `at_printer` = someone must have
 looked at the printer; the card asks for that (also when the field is missing). Actions come from Bambu Lab's published
 table; several of its buttons share one name here (`resume` also covers "resume with defects" and "problem solved", `retry`
-also "continue", `dismiss` is OK). Unknown code = empty list. The card asks before `ignore`, `resume` and `retry` in any case.
+also "continue", `dismiss` is OK). Unknown code = empty list; a fire also has none. The card asks before `ignore`, `resume` and
+`retry` in any case.
 
 ## 2. Reads (WebSocket; need read permission on the printer's `control` entity)
 
@@ -129,6 +130,9 @@ One command at a time per printer: a second one is refused with `command_running
 `select_nozzle`, `load_filament`, `unload_filament` and `calibrate` are refused with `start_in_progress`; between its last
 check and its result everything else is refused too. Every refusal has its code as `translation_key` (texts in
 `translations/en.json`).
+
+While the printer reports a fire (`0300_8044`, `0300_C056`, `0500_C059`) everything that moves or heats is refused with
+`printer_error`, whatever else the table allows. Targets of 0 are still sent.
 
 | Action | Fields | Allowed when | Proof |
 | --- | --- | --- | --- |

@@ -379,6 +379,11 @@ SWITCHING = lambda p: p.report(device={"extruder": {"state": 2 | 1 << 8 | 1 << 1
 NOTHING = lambda p: None  # noqa: E731
 
 
+def shows(code: int) -> Callable[[FakePrinter], None]:
+    """Show an error. A print is paused by it."""
+    return lambda printer: printer.raise_error(code)
+
+
 def dry(unit: int) -> Callable[[FakePrinter], None]:
     return lambda printer: printer.dry(unit, 60)
 
@@ -424,6 +429,9 @@ REFUSED = [
             (SWITCHING, "filament_moving"),
         )
     ),
+    # A fire comes before everything else, also before the print that it has paused.
+    *((action, shows(code), "printer_error") for action in (HEAT, SELECT, LOAD_1, UNLOAD, LEVEL) for code in sorted(plan.FIRE)),
+    *((action, all_of(RUNNING, shows(FIRE)), "printer_error") for action in (HEAT, SELECT, LEVEL)),
     (LOAD_1, lambda p: p.set_tray(0, 0, no_spool()), "tray_empty"),
     (LOAD_1, dry(0), "ams_drying"),
     (LOAD_1, lambda p: p.set_extruder(1, info=NO_NOZZLE), "no_nozzle"),
@@ -455,6 +463,7 @@ REFUSED = [
     (("answer_error", {"code": "0700_8010", "action": "retry"}), all_of(lambda p: p.report(print_error=0x07008010, job_attr=2 << 4)), "continue_at_printer"),
     (("answer_error", {"code": "07FF_8007", "action": "done"}), lambda p: p.report(print_error=0x07FF8007), "at_printer_needed"),
     (("answer_error", {"code": "0300_8044", "action": "dismiss", "at_printer": True}), lambda p: p.report(print_error=FIRE), "action_not_offered"),
+    (("answer_error", {"code": "0500_C059", "action": "dismiss", "at_printer": True}), shows(0x0500C059), "action_not_offered"),
     (("answer_error", {"code": "0100_0001", "action": "resume", "at_printer": True}), lambda p: pause(p, 0x01000001), "action_not_offered"),
     (("start_print", {**PRINT, "plate_is_empty": False}), NOTHING, "plate_not_confirmed"),
 ]  # fmt: skip
@@ -469,6 +478,16 @@ async def test_refused(call, control, printer, action, change, key) -> None:
         data = {"tray": tray(control, *data["tray"])}
     change(printer)
     await refused(printer, call(name, **data), key)
+
+
+@pytest.mark.parametrize("change", [shows(FIRE), all_of(RUNNING, shows(0x0500C059))], ids=["fire", "extinguishing"])
+async def test_heat_can_always_be_switched_off(call, control, printer, change) -> None:
+    await call("set_temperatures", left_nozzle=200, bed=60)
+    change(printer)
+    await refused(printer, call("set_temperatures", left_nozzle=0, bed=70), "printer_error")  # one of them heats
+    await call("set_temperatures", left_nozzle=0, right_nozzle=0, bed=0, chamber=0)
+    state = control.link.snapshot()
+    assert (state.nozzles[LEFT].target, state.bed_target) == (0, 0)
 
 
 READY_TO_ANSWER = {"answer_error": lambda p: p.report(print_error=FAN_MESSAGE)}

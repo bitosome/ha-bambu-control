@@ -29,6 +29,7 @@ NAMES = {
     "ok": "dismiss",
 }
 FIRE_ALARM = "silence_alarm"
+EXTINGUISHING = "0500C059"  # its OK would only take away the message that keeps the printer from being used
 
 
 def build(table: dict[str, Any]) -> dict[str, dict[str, bool]]:
@@ -38,7 +39,7 @@ def build(table: dict[str, Any]) -> dict[str, dict[str, bool]]:
     found = {}
     for code in sorted(table["codes"].keys() | replaced.keys()):
         official = table["codes"].get(code, [])
-        if FIRE_ALARM in official:
+        if FIRE_ALARM in official or code == EXTINGUISHING:
             continue
         safe = {NAMES[name] for group in remote for name in group.get(code, [])}
         if code in replaced and safe:
