@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.venv/
+.DS_Store
+
+# The real Bambu Lab integration, put here by tools/fetch_bambu_lab.py. Never committed.
+tests/vendor/

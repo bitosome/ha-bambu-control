@@ -1,0 +1,8 @@
+homeassistant==2026.12.4
+pytest-homeassistant==2026.12.4
+# Imported by bambu_lab and by the parts of Home Assistant it depends on.
+aiohasupervisor==0.11.0
+async-upnp-client==0.49.0
+beautifulsoup4==4.15.0
+numpy==2.3.2
+PyTurboJPEG==1.8.3
