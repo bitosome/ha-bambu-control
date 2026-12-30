@@ -99,8 +99,7 @@ def make_plan(file: PrintFile, state: PrinterState, *, starting: bool = False) -
     suggested = _suggest(file.filaments, options)
     without = [use for use in file.filaments if not any(item.fits for item in options[use.id])]
     blocked = [
-        *([START_IN_PROGRESS] if starting else ()),
-        *_printer_blocks(state),
+        *printer_blocks(state, starting=starting),
         *_file_problems(file, state),
         *(_no_tray(use, options[use.id], state) for use in without if use.side),
     ]
@@ -304,9 +303,11 @@ def ams_block(state: PrinterState) -> Notice | None:
     return Notice("filament_moving", "The AMS is being set up. Wait until it is done.")
 
 
-def _printer_blocks(state: PrinterState) -> list[Notice]:
+def printer_blocks(state: PrinterState, *, starting: bool = False) -> list[Notice]:
+    """Return what keeps the printer from starting any print. `starting`: another start is in progress."""
+    before = [START_IN_PROGRESS] if starting else []
     if job := job_block(state):
-        return [job]
+        return [*before, job]
     # Ignoring and resuming are for a paused print; they cannot clear what is left over from an old one.
     clears = errors.actions(state.model, state.print_error).keys() - {errors.IGNORE, errors.RESUME}
     how = "Solve and clear it first." if clears else "Clear it on the printer's screen."
@@ -319,7 +320,7 @@ def _printer_blocks(state: PrinterState) -> list[Notice]:
         ams_block(state),
         Notice("no_storage", storage) if state.storage_ok is False else None,
     )
-    return [notice for notice in notices if notice]
+    return before + [notice for notice in notices if notice]
 
 
 def _file_problems(file: PrintFile, state: PrinterState) -> list[Notice]:

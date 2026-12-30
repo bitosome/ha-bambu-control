@@ -27,7 +27,8 @@ not one this version was tested with), `unavailable_integration` (`bambu_lab` is
 
 Attributes: `api_version` (1), `version`, `bambu_lab_version`, `supports` (list, see below),
 `limits` (°C: `{"nozzle": 350, "bed": 120, "chamber": 65}`), `nozzles`
-(`{"left": {"diameter": 0.4, "flow": "standard" | "high_flow" | "tpu_high_flow" | null}, "right": {…}}`).
+(`{"left": {"diameter": 0.4, "flow": "standard" | "high_flow" | "tpu_high_flow" | null}, "right": {…}}`),
+`blocked` (codes of what keeps the printer from starting any print now, such as `["printer_busy"]`; empty while not `ready`).
 
 `supports`: `start_print`, `nozzle_temperature`, `bed_temperature`, `chamber_temperature`,
 `select_nozzle`, `load_filament`, `unload_filament`, `answer_error`, `calibrate_bed_leveling`,
@@ -37,7 +38,7 @@ Empty for printers other than the H2D, for an untested version, and until the fi
 ### `sensor` · `print_start`: the start in progress, or the last one
 
 State: `idle`, `checking`, `uploading`, `starting`, `started`, `failed`, `unconfirmed`, `cancelled`.
-Attributes: `start_id`, `path`, `title`, `task_name` (the name given to the printer; map it to `title` for
+Attributes: `start_id`, `path`, `plate`, `title`, `task_name` (the name given to the printer; map it to `title` for
 display; null until `starting`), `progress` (0–100 while uploading, else null), `code` and `message`, `changed_at`.
 Back to `idle` after a Home Assistant restart. A `start_print` that is refused at once leaves this sensor as it is.
 
@@ -115,7 +116,8 @@ Everything the Start page shows, worked out in one place:
 trays; for another choice the card shows that tray's `warnings`. `suggested` can be null although trays fit (two
 different colours, one tray): the card then asks for a choice, and Start stays disabled until every filament has a tray.
 While the printer cannot be asked, `blocked` starts with `not_ready` and the trays are the last known ones or empty.
-The card asks for the plan again when the printer's status, trays or doors change.
+The card asks for the plan again when the printer's status, trays or doors change, or `blocked` of `control`: an update, an
+AMS set-up and an interrupted start end without any other sign. Asking also brings `control` up to date, so both say the same.
 
 Errors of both reads carry a code, an English message, `translation_key` and placeholders: `not_ready` (`bambu_lab` is not
 loaded, or keeps its data elsewhere), `not_set_up`, `unknown_printer`, `file_missing`, `unreadable`, and Home Assistant's own

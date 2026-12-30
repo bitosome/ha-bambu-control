@@ -76,6 +76,28 @@ async def test_control_sensor(hass, control) -> None:
     ]  # fmt: skip
     assert attributes["limits"] == {"nozzle": 350, "bed": 120, "chamber": 65}
     assert attributes["nozzles"] == {side: {"diameter": 0.4, "flow": "standard"} for side in ("left", "right")}
+    assert attributes["blocked"] == []
+
+
+async def test_control_sensor_says_what_blocks_a_print(hass, control, printer, clock) -> None:
+    """The card asks for its plan again when this changes. Nothing else shows an update or an AMS set-up."""
+
+    async def blocked(*codes: str) -> None:
+        await wait_until(lambda: sensor(hass, "control").attributes["blocked"] == list(codes))
+
+    printer.report(upgrade_state={"dis_state": 2, "status": "FLASHING", "progress": "40"})
+    await blocked("printer_busy")
+    printer.report(upgrade_state={"dis_state": 3})
+    await blocked()
+    printer.report(ams={"cali_stat": 1})
+    await blocked("filament_moving")
+    printer.report(ams={"cali_stat": 0})
+    await blocked()
+    printer.report(gcode_state="RUNNING")
+    await blocked("printer_busy")
+    await drop(printer, clock)
+    await blocked()
+    assert sensor(hass, "control").state == "offline"
 
 
 async def test_control_sensor_follows_the_connection(hass, control, printer, bambu_entry, clock) -> None:
@@ -136,12 +158,17 @@ async def test_sensors_are_written_only_when_they_change(hass, control, printer)
     assert not ours & set(written)
 
     control.start.state = "uploading"
+    control.changed()
+    await hass.async_block_till_done()
+    assert ours & set(written) == {sensor(hass, "print_start").entity_id, control.control_entity_id}
+    written.clear()
     control.start.attributes["progress"] = 12
     control.changed()
     state = sensor(hass, "print_start")
     assert (state.state, state.attributes["progress"]) == ("uploading", 12)
     await hass.async_block_till_done()
     assert ours & set(written) == {state.entity_id}
+    control.start.state = "idle"
 
 
 async def test_a_renamed_sensor_goes_on(hass, control, printer, clock) -> None:

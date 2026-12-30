@@ -79,7 +79,8 @@ async def _read_prints(printer: Printer, _msg: dict[str, Any]) -> dict[str, Any]
     run = printer.hass.async_add_executor_job
     listing = await run(printer.library.prints, await printer.link.async_prints_root())
     timelapses = await run(printer.library.timelapses, await printer.link.async_timelapse_root())
-    state, silent = _look(printer)
+    silent = printer.look()
+    state = printer.state
     return {
         "prints": [_print(printer, file, state, silent) for file in listing.prints],
         "timelapses": [_timelapse(printer, video) for video in timelapses],
@@ -90,7 +91,8 @@ async def _read_prints(printer: Printer, _msg: dict[str, Any]) -> dict[str, Any]
 async def _read_plan(printer: Printer, msg: dict[str, Any]) -> dict[str, Any]:
     root = await printer.link.async_prints_root()
     file = await printer.hass.async_add_executor_job(printer.library.find, root, msg["path"], msg["plate"])
-    state, silent = _look(printer)
+    silent = printer.look()  # the control sensor then says the same as this answer
+    state = printer.state
     if state:
         plan = make_plan(file, state, starting=printer.start.active)
     else:
@@ -111,14 +113,6 @@ async def _read_plan(printer: Printer, msg: dict[str, Any]) -> dict[str, Any]:
         "blocked": _notices(plan.blocked),
         "warnings": _notices(plan.warnings),
     }
-
-
-def _look(printer: Printer) -> tuple[PrinterState | None, Notice | None]:
-    """Return the printer's state now; or the last known one, and why it cannot be asked."""
-    try:
-        return printer.link.snapshot(), None
-    except Refused as refused:
-        return printer.state, refused.notice
 
 
 def _print(

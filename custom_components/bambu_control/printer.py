@@ -58,15 +58,16 @@ class Printer:
         self._listeners: list[Callable[[], None]] = []
         self._cleanup: list[Callable[[], None]] = []
         self._busy = False
+        self._seen = self._now()
 
     async def async_start(self) -> None:
         """Follow the printer until `stop`."""
         self._cleanup = [
-            self.link.listen(self._look),
-            async_track_time_interval(self.hass, self._look, LOOK_AGAIN, cancel_on_shutdown=True),
+            self.link.listen(self.look),
+            async_track_time_interval(self.hass, self.look, LOOK_AGAIN, cancel_on_shutdown=True),
         ]
         await self.link.async_start()
-        self._look()
+        self.look()
 
     @callback
     def stop(self) -> None:
@@ -78,17 +79,24 @@ class Printer:
         self._listeners.clear()
 
     @callback
-    def _look(self, _now: Any = None) -> None:
-        before = self.status, self.state
+    def look(self, _time: Any = None) -> Notice | None:
+        """Take over the state as it is now. Returns why the printer cannot be asked."""
+        silent = None
         try:
             self.state = self.link.snapshot()
             self.status = LinkStatus.READY
         except Refused as refused:
-            self.status = LinkStatus(refused.notice.values["status"])
+            silent = refused.notice
+            self.status = LinkStatus(silent.values["status"])
         if self.status is LinkStatus.UNAVAILABLE_INTEGRATION:
             self.start.stop()  # its connection and its upload belong to the bambu_lab that is gone
-        if (self.status, self.state) != before:
+        if (now := self._now()) != self._seen:
+            self._seen = now
             self.changed()
+        return silent
+
+    def _now(self) -> tuple[LinkStatus, PrinterState | None, bool]:
+        return self.status, self.state, self.start.active  # a start can also stop being active by time alone
 
     @callback
     def changed(self) -> None:

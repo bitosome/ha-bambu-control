@@ -9,6 +9,7 @@ import json
 
 from homeassistant.auth.permissions import PolicyPermissions
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.util import dt as dt_util
 import pytest
 
@@ -258,6 +259,25 @@ async def test_plan_while_offline(card, control, root, printer) -> None:
     assert [item["code"] for item in plan["blocked"]] == ["not_ready"]
     assert plan["filaments"][0]["trays"] == []
     assert plan["print"]["title"] == "Good"
+
+
+async def test_a_plan_brings_the_control_sensor_up_to_date(hass, card, control, root, printer) -> None:
+    """Otherwise the card keeps "offline" from a gap that the sensor never showed."""
+    file = save_print(root, "Box")
+    seen = []
+    async_track_state_change_event(
+        hass, control.control_entity_id, lambda event: seen.append(event.data["new_state"].state)
+    )
+    printer.drop()
+    assert hass.states.get(control.control_entity_id).state == "ready"
+    plan = await card.read("plan", path=f"cache/{file.name}", plate=1)
+    assert [item["code"] for item in plan["blocked"]] == ["not_ready"]
+    assert hass.states.get(control.control_entity_id).state == "offline"
+    printer.reconnect()
+    await wait_until(lambda: hass.states.get(control.control_entity_id).state == "ready")
+    assert (seen[0], seen[-1]) == ("offline", "ready")
+    plan = await card.read("plan", path=f"cache/{file.name}", plate=1)
+    assert plan["blocked"] == []
 
 
 async def test_plan_during_a_start(card, control, root) -> None:

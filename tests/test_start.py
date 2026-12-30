@@ -18,6 +18,7 @@ import pytest
 from custom_components.bambu_control import start
 from custom_components.bambu_control.const import DOMAIN
 from custom_components.bambu_control.models import LEFT, RIGHT, Slot
+from custom_components.bambu_control.printer import LOOK_AGAIN
 from tests.conftest import unload, wait_until
 from tests.fake_printer import FakePrinter, no_spool, spool
 from tests.print_files import Filament, SlicedPlate, save_print
@@ -191,7 +192,7 @@ async def test_the_file_is_already_on_the_printer(hass, starter, printer, contro
     attributes = starter.shown[-1][1]
     assert attributes["changed_at"] is not None
     expected = {
-        "start_id": start_id, "path": starter.path, "title": NAME, "task_name": name, "progress": None,
+        "start_id": start_id, "path": starter.path, "plate": 2, "title": NAME, "task_name": name, "progress": None,
         "code": None, "message": None,
     }  # fmt: skip
     assert {key: attributes[key] for key in expected} == expected
@@ -959,6 +960,7 @@ async def test_no_second_start_while_the_first_may_still_begin(
     await refused(printer, starter.begin(), "start_in_progress")
     await refused(printer, starter.call("select_nozzle", nozzle="left"), "start_in_progress")
     assert starter.job.state == "unconfirmed"
+    assert sensor(hass, "control").attributes["blocked"] == ["start_in_progress"]
     if begins:
         printer.report(gcode_state="PREPARE", task_id="6300")
         await wait_until(lambda: starter.job.printer.state.gcode_state == "PREPARE")
@@ -967,6 +969,8 @@ async def test_no_second_start_while_the_first_may_still_begin(
         return
     await clock.advance(start.BEGIN_LIMIT)
     assert starter.job.active is False
+    await clock.advance(LOOK_AGAIN.total_seconds() + 1)
+    assert sensor(hass, "control").attributes["blocked"] == []  # by time alone: the card has no other sign
     del printer._on_project_file
     await starter.begin()
     assert await starter.end() == ("started", None)

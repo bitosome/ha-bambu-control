@@ -9,7 +9,7 @@ from homeassistant.const import MATCH_ALL, EntityCategory
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from . import commands, decode, errors, start
+from . import commands, decode, errors, plan, start
 from .bambu_link import LinkStatus
 from .const import API_VERSION, CONTROL, PRINT_START, PRINTER_ERROR, VERSION
 from .models import SIDES
@@ -85,12 +85,15 @@ class ControlSensor(PrinterSensor):
     def _read(self) -> tuple[str, dict[str, Any]]:
         state = self.printer.state
         nozzles = state.nozzles if state else {}
+        ready = state is not None and self.printer.status is LinkStatus.READY
+        blocks = plan.printer_blocks(state, starting=self.printer.start.active) if ready else []
         return self.printer.status.value, {
             "api_version": API_VERSION,
             "version": VERSION,
             "bambu_lab_version": self.printer.link.bambu_lab_version,
             "supports": commands.supports(state),
             "limits": commands.LIMITS,
+            "blocked": [block.code for block in blocks],
             "nozzles": {
                 side: {
                     "diameter": nozzles[side].diameter if side in nozzles else None,

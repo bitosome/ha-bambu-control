@@ -94,7 +94,7 @@ class StartJob:
     def __init__(self) -> None:
         self.state = "idle"
         self.attributes: dict[str, Any] = dict.fromkeys(
-            ("start_id", "path", "title", "task_name", "progress", "code", "message", "changed_at")
+            ("start_id", "path", "plate", "title", "task_name", "progress", "code", "message", "changed_at")
         )
         self._accepting = False  # a request is being checked; the sensor does not show it yet
         self._sent_at: float | None = None
@@ -139,7 +139,14 @@ class StartJob:
             f"{DOMAIN} start",
             eager_start=False,
         )
-        self._show("checking", start_id=start_id, path=file.path, title=file.title, task_name=None)
+        self._show(
+            "checking",
+            start_id=start_id,
+            path=file.path,
+            plate=file.plate,
+            title=file.title,
+            task_name=None,
+        )
         return start_id
 
     async def async_cancel(self, start_id: str) -> None:
