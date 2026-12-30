@@ -17,7 +17,7 @@ precedence over this file. Build, test, release and known gotchas for this repo:
 - `docs/contract.md` fixes what the printer card (`3d-printer-card`) may rely on. Change it first, then the code and the card.
 - Never send a command to a real printer to try something. The simulator in `tests/fake_printer.py` runs the real `bambu_lab`; its rules come from recorded and published behaviour of the printer.
 - `bambu_link.py` is the only module that touches `bambu_lab`. Never read the options of its entries: they hold the access code.
-- Every command goes through `Printer.run` in `printer.py`: checked on a fresh snapshot, sent once, never queued or repeated, successful only when the status shows it.
+- Every command goes through `Printer.run` in `printer.py`: checked on a fresh snapshot, sent once, never queued or repeated, successful only when the status shows it. The start of a print has its own way through `start.py`, with the same rules.
 - Never offered: silencing the fire alarm, aborting a filament change, starting while any job exists.
 - A new error needs its text in `commands.TEXTS`, `strings.json` and `translations/en.json`. `tests/test_package.py` compares them.
 - No serial numbers, access codes, print names or pictures of a real installation. Test data is made up.
