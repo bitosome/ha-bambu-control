@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 — 2026-12-30
+## 0.1.0 — 2026-12-31
 
 First version. Tested with Bambu Lab 3.0.2 and a simulated H2D, not with a real printer.
 
