@@ -57,7 +57,8 @@ Back to `idle` after a Home Assistant restart. A `start_print` that is refused a
 State: `none` or `0500_8051` style code from the raw value (`bambu_lab` hides unknown codes and cuts long ones).
 Attributes: `message` (the integration's text when it has one, else null), `actions`: list of
 `{"action": "ignore" | "retry" | "done" | "dismiss" | "resume", "at_printer": bool}`. `at_printer` = someone must have
-looked at the printer; the card asks for that (also when the field is missing). Actions come from Bambu Lab's published
+looked at the printer, in our own judgement (Bambu Lab's table says nothing about it); the card asks for that (also when
+the field is missing). Actions come from Bambu Lab's published
 table, plus `dismiss` for a print whose file is missing (`0500_4002`); several of the table's buttons share one name here
 (`resume` also covers "resume with defects" and "problem solved", `retry` also "continue", `dismiss` is OK). Unknown code =
 empty list; a fire also has none. The card asks before `ignore`, `resume` and `retry` in any case.

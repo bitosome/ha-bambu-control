@@ -68,7 +68,7 @@ data:
 
 ### Start a print
 
-The Bambu Lab integration keeps files that the printer has printed; how many is one of its options. Bambu Control starts these again, and nothing else: it cannot slice, and it does not see files that are only on the printer. The [Bambu Lab Printer Card](https://github.com/bitosome/3d-printer-card) lists these files and shows which trays fit. Without a card, name the file yourself:
+The Bambu Lab integration keeps files that the printer has printed; how many is one of its options. Bambu Control starts these again, and nothing else: it cannot slice, and it does not see files that are only on the printer. The [Bambu Lab Printer Card](https://github.com/bitosome/3d-printer-card) (from version 0.11.0) lists these files and shows which trays fit. Without a card, name the file yourself:
 
 ```yaml
 action: bambu_control.start_print
@@ -112,7 +112,7 @@ Only one command runs at a time for each printer. A second one is refused, not q
 - The printer does not say whether something is on the plate. `start_print` and `calibrate` need `plate_is_empty: true`, and somebody has to look.
 - The printer cannot see what is on an external spool, and it knows the amount left only for spools of Bambu Lab.
 - Bambu Control does not know which plate lies on the bed. The printer itself may notice a wrong one and pause.
-- `answer_error` needs `at_printer: true` where Bambu Lab's list expects somebody at the printer. The other answers deserve a look too, for example with the camera, before a print goes on.
+- `answer_error` needs `at_printer: true` for every answer that we did not judge safe from away. That judgement is ours, not Bambu Lab's. The other answers deserve a look too, for example with the camera, before a print goes on.
 - A chamber temperature below 40 °C is refused, because the heater does not work there.
 - While a print keeps the chamber cool, the chamber heater can only be turned off.
 - The fire alarm can only be answered at the printer.
@@ -161,7 +161,7 @@ python -m pytest -q
 
 The tests run the real Bambu Lab integration against a simulated H2D. No printer is needed and none is contacted.
 
-`tools/build_error_actions.py` makes `h2d_error_actions.json`, the list of answers to each error, from Bambu Lab's published table. The icon is `custom_components/bambu_control/brand/icon.svg`; the PNG files next to it are drawn from it at 256 and 512 pixels.
+`tools/build_error_actions.py` makes `h2d_error_actions.json`, the list of answers to each error, from `tools/h2d-error-actions.json`: Bambu Lab's published table for the H2D in our action names, with our own marks for what is safe from away. The icon is `custom_components/bambu_control/brand/icon.svg`; the PNG files next to it are drawn from it at 256 and 512 pixels.
 <!-- ha-marketplace:exclude-end -->
 
 ## License

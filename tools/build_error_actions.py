@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build h2d_error_actions.json: which answers each error of the H2D offers, and which need a person there.
 
-    python tools/build_error_actions.py <h2d-error-actions.json>
+    python tools/build_error_actions.py tools/h2d-error-actions.json
 
 The input is Bambu Lab's published action table for the H2D, with our own marks for what is safe from away.
 Only codes, our action names and the mark "at the printer" are kept. ADDED holds what the table lacks.
